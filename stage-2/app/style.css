@@ -97,6 +97,7 @@ button {
   border-radius: 999px;
   background: var(--surface);
   cursor: pointer;
+  font-weight: 600;
 }
 button:hover { background: #f1f1f1; }
 .primary {
@@ -111,7 +112,7 @@ button:hover { background: #f1f1f1; }
 .primary[data-parked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .primary[data-parked="true"]:hover { background: #303030; border-color: #303030; }
 :focus-visible { outline: 3px solid #111; outline-offset: 3px; }
-.edit-schedule { display: inline-grid; place-items: center; flex: 0 0 2.75rem; padding: 0; border-color: transparent; font-size: 1.35rem; line-height: 1; }
+.edit-schedule { display: inline-grid; place-items: center; flex: 0 0 2.75rem; padding: 0; border-color: transparent; font-size: 1.35rem; font-weight: 400; line-height: 1; }
 .edit-schedule[aria-expanded="true"] { background: #f1f1f1; }
 .settings { margin-top: .6rem; padding: .05rem .8rem .75rem; border-radius: 1rem; background: #f7f7f7; }
 form { display: grid; gap: .7rem; margin-top: .85rem; }
