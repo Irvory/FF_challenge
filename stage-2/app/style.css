@@ -130,6 +130,9 @@ legend { font-size: .9rem; }
 .current-time { margin: .55rem 0 .8rem; font-variant-numeric: tabular-nums; }
 #clock-mode[aria-expanded="true"] { background: var(--ink); color: white; }
 .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.test-parking { margin-top: .8rem; padding: .65rem .8rem; border-radius: .9rem; background: var(--schedule-surface); }
+.test-parking p { margin: 0 0 .5rem; font-size: .9rem; }
+.test-parking.sos { background: var(--alert); }
 .clock-apply { flex: 1; background: #f0f0f0; }
 .clock-apply:hover { background: #e5e5e5; }
 .journal-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .55rem; margin-top: 1.15rem; border-top: 1px solid var(--border); padding-top: .55rem; }
