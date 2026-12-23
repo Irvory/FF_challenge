@@ -102,13 +102,14 @@ function render() {
   banner.textContent = showReminder ? 'Напоминание · До ограничения ' + durationLabel(upcoming.start - now) : '';
   $('clock-title').textContent = isTest ? 'Тестовые часы' : 'Время Санкт-Петербурга';
   $('current-time').textContent = showDate(now);
-  $('clock-mode').setAttribute('aria-pressed', String(isTest));
+  $('clock-mode').textContent = isTest ? 'Выйти из тестового режима' : 'Включить тестовый режим';
+  $('clock-mode').setAttribute('aria-expanded', String(isTest));
+  $('test-badge').hidden = !isTest;
   $('notification-note').textContent = isTest
     ? 'Передвинь тестовые часы, чтобы увидеть напоминания.'
     : 'Напоминания видны на открытой странице. Пуши на телефон пока не подключены.';
   $('clock').hidden = !isTest;
   $('reset').hidden = !isTest;
-  if (isTest) $('clock-value').value = schedule.format(now);
   if (history === renderedHistory) return;
   renderedHistory = history;
   $('empty').hidden = history.length > 0;
@@ -167,6 +168,12 @@ function commit() {
   render();
 }
 
+function fillTestClock() {
+  const [date, time] = schedule.format(state.now).split('T');
+  $('test-date').value = date;
+  $('test-time').value = time;
+}
+
 function synchronizeLiveClock() {
   if (isTest) return;
   const now = schedule.currentMinute();
@@ -198,20 +205,29 @@ $('clock-mode').addEventListener('click', () => {
   $('settings-result').textContent = '';
   settingsOpen = false;
   fillSettings();
+  if (isTest) fillTestClock();
   render();
 });
 
 function advance(target) {
   if (!isTest) return;
   const result = $('clock-result');
-  if (!Number.isFinite(target) || target < state.now || target > schedule.parse('2099-12-31T23:59')) {
-    result.textContent = 'Выбери более позднее время в пределах календаря. Для нового прогона нажми «Сбросить тест».';
+  if (!Number.isFinite(target) || target < schedule.parse('2000-01-01T00:00') || target > schedule.parse('2099-12-31T23:59')) {
+    result.textContent = 'Выбери дату с 2000 по 2099 год и укажи время.';
+    return;
+  }
+  if (target < state.now) {
+    state = freshState(state.settings, target);
+    result.textContent = 'Начат новый тест. Тестовое расписание сохранено.';
+    fillTestClock();
+    commit();
     return;
   }
   const events = schedule.collect(state.settings, state.parkedAt, state.sosFrom, state.now, target);
   appendEvents(events);
   state.now = target;
   result.textContent = events.length ? 'Новых уведомлений: ' + events.length : 'Новых уведомлений нет.';
+  fillTestClock();
   commit();
 }
 
@@ -242,13 +258,14 @@ $('parking').addEventListener('click', () => {
 
 $('clock').addEventListener('submit', (event) => {
   event.preventDefault();
-  advance(schedule.parse($('clock-value').value));
+  advance(schedule.parse($('test-date').value + 'T' + $('test-time').value));
 });
 $('advance').addEventListener('click', () => advance(state.now + 15));
 $('reset').addEventListener('click', () => {
   if (!isTest) return;
   state = freshState(state.settings, schedule.demoStart(state.settings));
   $('clock-result').textContent = 'Тест сброшен. Расписание сохранено.';
+  fillTestClock();
   commit();
 });
 

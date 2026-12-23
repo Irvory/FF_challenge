@@ -13,6 +13,7 @@
     <article class="parking-card" aria-labelledby="parking-title">
       <header>
         <span class="parking-sign" aria-hidden="true">P</span>
+        <span class="test-badge" id="test-badge" hidden>Тестовый режим</span>
         <h1 id="parking-title">Парковка у дома</h1>
         <p class="parking-hint" id="parking-hint" role="status">Проверьте расписание ограничений, а потом отметьте парковку.</p>
         <div class="restriction-row">
@@ -57,9 +58,13 @@
       <h2 id="clock-title">Время Санкт-Петербурга</h2>
       <p class="current-time" id="current-time"></p>
       <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
-      <button id="clock-mode" type="button" aria-pressed="false">Тестовый режим</button>
+      <button id="clock-mode" type="button" aria-controls="clock">Включить тестовый режим</button>
       <form id="clock" hidden>
-        <label>Дата и время <input id="clock-value" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" required></label>
+        <div class="row">
+          <label>Дата <input id="test-date" type="date" min="2000-01-01" max="2099-12-31" required></label>
+          <label>Время <input id="test-time" type="time" required></label>
+        </div>
+        <p class="notification-note" id="test-clock-hint">Переход назад начинает новый тест: отметка парковки и журнал сбрасываются. Рабочее расписание и парковка сохраняются.</p>
         <div class="actions">
           <button class="clock-apply" type="submit">Перейти ко времени</button>
           <button type="button" id="advance">+15 минут</button>
