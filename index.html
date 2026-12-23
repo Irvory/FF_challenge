@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Парковка у дома</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="schedule.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <article class="parking-card" aria-labelledby="parking-title">
+      <header>
+        <span class="parking-sign" aria-hidden="true">P</span>
+        <h1 id="parking-title">Парковка у дома</h1>
+        <p class="restriction" id="restriction"></p>
+      </header>
+      <section class="status" id="status" aria-live="polite">
+        <p id="status-label"></p>
+        <strong id="status-value"></strong>
+        <p id="status-detail"></p>
+      </section>
+      <button id="parking" class="primary" type="button">Припарковался</button>
+
+    <details class="settings">
+      <summary>Расписание и напоминания</summary>
+      <form id="settings">
+        <label>День начала ограничения
+          <select id="day">
+            <option value="1">Понедельник</option><option value="2">Вторник</option>
+            <option value="3">Среда</option><option value="4">Четверг</option>
+            <option value="5">Пятница</option><option value="6">Суббота</option>
+            <option value="0">Воскресенье</option>
+          </select>
+        </label>
+        <div class="row">
+          <label>Начало <input id="start" type="time" required></label>
+          <label>Конец <input id="end" type="time" required></label>
+        </div>
+        <fieldset>
+          <legend>За сколько времени напомнить</legend>
+          <div class="interval"><span>Первое</span><label>Часы <input id="hours-0" type="number" min="0" max="168" required></label><label>Минуты <input id="minutes-0" type="number" min="0" max="59" required></label></div>
+          <div class="interval"><span>Второе</span><label>Часы <input id="hours-1" type="number" min="0" max="168" required></label><label>Минуты <input id="minutes-1" type="number" min="0" max="59" required></label></div>
+          <div class="interval"><span>Третье</span><label>Часы <input id="hours-2" type="number" min="0" max="168" required></label><label>Минуты <input id="minutes-2" type="number" min="0" max="59" required></label></div>
+        </fieldset>
+        <button type="submit">Сохранить расписание</button>
+        <p id="settings-result" role="status"></p>
+      </form>
+    </details>
+    </article>
+
+    <section class="demo">
+      <h2>Тестовые часы</h2>
+      <p class="demo-description">Передвинь время, чтобы проверить напоминания и SOS. Часы показывают время Санкт-Петербурга.</p>
+      <form id="clock">
+        <label>Дата и время <input id="clock-value" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" required></label>
+        <div class="actions">
+          <button class="clock-apply" type="submit">Перейти ко времени</button>
+          <button type="button" id="advance">+15 минут</button>
+        </div>
+        <p id="clock-result" role="status"></p>
+      </form>
+      <div class="journal-heading">
+        <h3>Журнал уведомлений</h3>
+        <button class="reset" type="button" id="reset">Сбросить тест</button>
+      </div>
+      <p id="empty">Здесь появятся напоминания и SOS.</p>
+      <ol id="notifications" aria-live="polite"></ol>
+      <p id="storage-warning" role="status" hidden>Хранение на устройстве недоступно. После перезагрузки отметки и настройки могут сброситься.</p>
+    </section>
+  </main>
+</body>
+</html>
