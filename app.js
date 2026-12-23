@@ -274,8 +274,11 @@ $('settings').addEventListener('submit', (event) => {
   }
   state.settings = next;
   fillSettings();
-  result.textContent = 'Расписание сохранено. Теперь можно отметить парковку.';
+  result.textContent = '';
+  $('parking-hint').textContent = 'Расписание сохранено. Теперь можно отметить парковку.';
+  settingsOpen = false;
   commit();
+  $('edit-schedule').focus();
 });
 
 fillSettings();
