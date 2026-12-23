@@ -91,7 +91,7 @@ function render() {
       : nextReminder ? 'Следующее напоминание — ' + showDate(nextReminder.time)
       : 'Следующее оповещение — SOS в начале ограничения.';
   }
-  $('parking').textContent = parked ? 'Уехал' : 'Припарковаться';
+  $('parking').textContent = parked ? 'Уехал' : 'Припарковался';
   $('parking').dataset.parked = String(parked);
   $('edit-schedule').hidden = parked;
   renderSettings();
