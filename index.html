@@ -14,7 +14,7 @@
       <header>
         <span class="parking-sign" aria-hidden="true">P</span>
         <h1 id="parking-title">Парковка у дома</h1>
-        <h2 class="schedule-title">Расписание ограничений</h2>
+        <p class="parking-hint" id="parking-hint" role="status">Проверьте расписание ограничений, а потом отметьте парковку.</p>
         <div class="restriction-row">
           <p class="restriction" id="restriction"></p>
           <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><span aria-hidden="true">✎</span></button>
@@ -44,20 +44,19 @@
         <p id="settings-result" role="status"></p>
       </form>
     </section>
-      <p class="notification-note" id="parking-hint" role="status">Перед парковкой проверь расписание. Чтобы изменить его, нажми на карандаш.</p>
       <section class="status" id="status" aria-live="polite">
         <p id="status-label"></p>
         <strong id="status-value"></strong>
         <p id="status-detail"></p>
       </section>
       <p class="reminder-banner" id="reminder-banner" role="status" hidden></p>
-      <button id="parking" class="primary" type="button">Припарковался</button>
-      <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
+      <button id="parking" class="primary" type="button">Припарковаться</button>
     </article>
 
     <section class="demo">
       <h2 id="clock-title">Время Санкт-Петербурга</h2>
       <p class="current-time" id="current-time"></p>
+      <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
       <button id="clock-mode" type="button" aria-pressed="false">Тестовый режим</button>
       <form id="clock" hidden>
         <label>Дата и время <input id="clock-value" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" required></label>
