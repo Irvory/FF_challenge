@@ -72,10 +72,10 @@ function render() {
   const parked = parkedAt !== null;
   const showingSos = Boolean(active && parked);
   const overnight = settings.end < settings.start ? ' следующего дня' : '';
-  $('restriction').textContent = weekdays[settings.day] + ', ' + clockLabel(settings.start) + '–' + clockLabel(settings.end) + overnight;
+  $('restriction').textContent = weekdays[settings.day] + ', ' + clockLabel(settings.start) + ' — ' + clockLabel(settings.end) + overnight;
   $('status').classList.toggle('sos', showingSos);
   $('status').dataset.countdown = String(!active);
-  $('status-label').textContent = showingSos ? 'SOS' : active ? 'Ограничение действует' : 'До ограничения';
+  $('status-label').textContent = showingSos ? 'SOS' : active ? 'Ограничение действует' : 'До ограничения осталось:';
   $('status-value').textContent = showingSos ? 'Ограничение уже действует' : active ? 'До ' + clockLabel(settings.end) : durationLabel(upcoming.start - now);
   if (showingSos) {
     const elapsed = (now - Math.max(active.start, sosFrom)) % schedule.SOS_INTERVAL;
@@ -91,7 +91,7 @@ function render() {
       : nextReminder ? 'Следующее напоминание — ' + showDate(nextReminder.time)
       : 'Следующее оповещение — SOS в начале ограничения.';
   }
-  $('parking').textContent = parked ? 'Уехал' : 'Припарковался';
+  $('parking').textContent = parked ? 'Уехал' : 'Припарковаться';
   $('parking').dataset.parked = String(parked);
   $('edit-schedule').hidden = parked;
   renderSettings();
@@ -123,7 +123,7 @@ function render() {
 
 function fillSettings() {
   settingsDirty = false;
-  $('parking-hint').textContent = 'Перед парковкой проверь расписание. Чтобы изменить его, нажми на карандаш.';
+  $('parking-hint').textContent = 'Проверьте расписание ограничений, а потом отметьте парковку.';
   $('day').value = state.settings.day;
   $('start').value = clockLabel(state.settings.start);
   $('end').value = clockLabel(state.settings.end);
@@ -223,7 +223,7 @@ $('parking').addEventListener('click', () => {
     state.reminder = null;
   } else {
     if (settingsDirty) {
-      $('parking-hint').textContent = 'Сначала сохрани изменения в расписании, затем отметь парковку.';
+      $('parking-hint').textContent = 'Сначала сохраните расписание, затем отметьте парковку.';
       settingsOpen = true;
       renderSettings();
       $('settings').querySelector('button[type="submit"]').focus();
@@ -254,7 +254,7 @@ $('reset').addEventListener('click', () => {
 
 $('settings').addEventListener('input', () => {
   settingsDirty = true;
-  $('parking-hint').textContent = 'Сначала сохрани изменения в расписании, затем отметь парковку.';
+  $('parking-hint').textContent = 'Сначала сохраните расписание, затем отметьте парковку.';
 });
 
 $('settings').addEventListener('submit', (event) => {
