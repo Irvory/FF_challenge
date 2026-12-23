@@ -1,29 +1,38 @@
 const schedule = ParkingSchedule;
-const storageKey = 'parking-prototype-v1';
+const testStorageKey = 'parking-prototype-v1';
+const liveStorageKey = 'parking-live-v1';
 const $ = (id) => document.getElementById(id);
 const weekdays = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 const ordinal = ['Первое', 'Второе', 'Третье'];
 const alertText = 'SOS. Ограничение уже началось. Если машина ещё на участке, переставь её.';
 
-function freshState(settings = structuredClone(schedule.defaults)) {
-  return { settings, now: schedule.demoStart(settings), parkedAt: null, sosFrom: null, history: [] };
+function freshState(settings, now) {
+  return { settings, now, parkedAt: null, sosFrom: null, reminder: null, history: [] };
 }
 
-function readState() {
+function readState(key, fallback) {
   try {
-    const saved = localStorage.getItem(storageKey);
-    return saved ? JSON.parse(saved) : freshState();
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : fallback;
   } catch {
     $('storage-warning').hidden = false;
-    return freshState();
+    return fallback;
   }
 }
 
-let state = readState();
+const initialTime = schedule.currentMinute();
+let liveState = readState(liveStorageKey, freshState(structuredClone(schedule.defaults), initialTime));
+liveState.now = initialTime;
+let testState;
+let isTest = false;
+let state = liveState;
+let renderedHistory;
 
 function saveState() {
+  if (isTest) testState = state;
+  else liveState = state;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(state));
+    localStorage.setItem(isTest ? testStorageKey : liveStorageKey, JSON.stringify(state));
   } catch {
     $('storage-warning').hidden = false;
   }
@@ -56,7 +65,7 @@ function showDate(minute) {
 }
 
 function render() {
-  const { settings, now, parkedAt, sosFrom, history } = state;
+  const { settings, now, parkedAt, sosFrom, reminder, history } = state;
   const { active, upcoming } = schedule.period(settings, now);
   const parked = parkedAt !== null;
   const showingSos = Boolean(active && parked);
@@ -76,7 +85,18 @@ function render() {
   }
   $('parking').textContent = parked ? 'Уехал' : 'Припарковался';
   $('parking').dataset.parked = String(parked);
-  $('clock-value').value = schedule.format(now);
+  const banner = $('reminder-banner');
+  const showReminder = parked && !active && reminder?.start === upcoming.start;
+  banner.hidden = !showReminder;
+  banner.textContent = showReminder ? 'Напоминание · До ограничения ' + durationLabel(upcoming.start - now) : '';
+  $('clock-title').textContent = isTest ? 'Тестовые часы' : 'Время Санкт-Петербурга';
+  $('current-time').textContent = showDate(now);
+  $('clock-mode').setAttribute('aria-pressed', String(isTest));
+  $('clock').hidden = !isTest;
+  $('reset').hidden = !isTest;
+  if (isTest) $('clock-value').value = schedule.format(now);
+  if (history === renderedHistory) return;
+  renderedHistory = history;
   $('empty').hidden = history.length > 0;
   $('notifications').replaceChildren(...history.slice().reverse().map((event) => {
     const item = document.createElement('li');
@@ -98,7 +118,10 @@ function fillSettings() {
 }
 
 function appendEvents(events) {
+  if (!events.length) return;
   state.history = state.history.concat(events).slice(-100);
+  const latest = events.at(-1);
+  state.reminder = latest.kind === 'reminder' ? latest : null;
 }
 
 function commit() {
@@ -106,7 +129,39 @@ function commit() {
   render();
 }
 
+function synchronizeLiveClock() {
+  if (isTest) return;
+  const now = schedule.currentMinute();
+  if (now === state.now) return;
+  if (now > state.now) {
+    appendEvents(schedule.collect(state.settings, state.parkedAt, state.sosFrom, state.now, now));
+  }
+  state.now = now;
+  commit();
+}
+
+$('clock-mode').addEventListener('click', () => {
+  if (isTest) {
+    isTest = false;
+    state = liveState;
+    state.now = schedule.currentMinute();
+  } else {
+    synchronizeLiveClock();
+    if (!testState) {
+      const settings = structuredClone(liveState.settings);
+      testState = readState(testStorageKey, freshState(settings, schedule.demoStart(settings)));
+    }
+    isTest = true;
+    state = testState;
+  }
+  $('clock-result').textContent = '';
+  $('settings-result').textContent = '';
+  fillSettings();
+  render();
+});
+
 function advance(target) {
+  if (!isTest) return;
   const result = $('clock-result');
   if (!Number.isFinite(target) || target < state.now || target > schedule.parse('2099-12-31T23:59')) {
     result.textContent = 'Выбери более позднее время в пределах календаря. Для нового прогона нажми «Сбросить тест».';
@@ -120,9 +175,11 @@ function advance(target) {
 }
 
 $('parking').addEventListener('click', () => {
+  synchronizeLiveClock();
   if (state.parkedAt !== null) {
     state.parkedAt = null;
     state.sosFrom = null;
+    state.reminder = null;
   } else {
     state.parkedAt = state.now;
     state.sosFrom = state.now;
@@ -139,13 +196,15 @@ $('clock').addEventListener('submit', (event) => {
 });
 $('advance').addEventListener('click', () => advance(state.now + 15));
 $('reset').addEventListener('click', () => {
-  state = freshState(state.settings);
+  if (!isTest) return;
+  state = freshState(state.settings, schedule.demoStart(state.settings));
   $('clock-result').textContent = 'Тест сброшен. Расписание сохранено.';
   commit();
 });
 
 $('settings').addEventListener('submit', (event) => {
   event.preventDefault();
+  synchronizeLiveClock();
   const result = $('settings-result');
   const next = {
     day: Number($('day').value),
@@ -161,6 +220,9 @@ $('settings').addEventListener('submit', (event) => {
   const changedWindow = next.day !== previous.day || next.start !== previous.start || next.end !== previous.end;
   const previousActive = schedule.period(previous, state.now).active;
   state.settings = next;
+  if (changedWindow || next.offsets.some((offset, index) => offset !== previous.offsets[index])) {
+    state.reminder = null;
+  }
   if (changedWindow && state.parkedAt !== null) {
     const nextActive = schedule.period(next, state.now).active;
     if (nextActive && (!previousActive || previousActive.start !== nextActive.start)) {
@@ -174,3 +236,8 @@ $('settings').addEventListener('submit', (event) => {
 
 fillSettings();
 render();
+window.setInterval(synchronizeLiveClock, 1000);
+window.addEventListener('focus', synchronizeLiveClock);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) synchronizeLiveClock();
+});

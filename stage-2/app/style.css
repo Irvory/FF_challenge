@@ -13,6 +13,7 @@
   --surface: #fff;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; }
 main {
   display: grid;
@@ -76,6 +77,14 @@ p { margin: .35rem 0; }
   font-size: .8rem;
 }
 .sos #status-value { color: var(--ink); font-size: clamp(1.65rem, 6vw, 2.3rem); letter-spacing: -.035em; }
+.reminder-banner[role="status"] {
+  margin: 0 0 .75rem;
+  padding: .7rem .9rem;
+  border-radius: .9rem;
+  background: #eaf7cf;
+  color: #20320c;
+  font-weight: 650;
+}
 button, select, input { font: inherit; color: inherit; }
 button {
   min-height: 2.75rem;
@@ -121,8 +130,9 @@ input, select { min-width: 0; width: 100%; min-height: 2.75rem; border-radius: .
 .interval span { padding-bottom: .65rem; }
 fieldset { min-width: 0; border: 1px solid var(--border); border-radius: .7rem; padding: .65rem; margin: 0; }
 legend { font-size: .9rem; font-weight: 650; }
-.demo-description, #empty { color: var(--muted); font-size: .92rem; }
-.demo-description { margin: .6rem 0 1.15rem; }
+.current-time, #empty { color: var(--muted); font-size: .92rem; }
+.current-time { margin: .55rem 0 .8rem; font-variant-numeric: tabular-nums; }
+#clock-mode[aria-pressed="true"] { background: var(--ink); color: white; }
 .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .clock-apply { flex: 1; background: #f0f0f0; }
 .clock-apply:hover { background: #e5e5e5; }

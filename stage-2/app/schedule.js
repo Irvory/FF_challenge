@@ -3,9 +3,18 @@ const ParkingSchedule = (() => {
   const WEEK = 7 * DAY;
   const SOS_INTERVAL = 15;
   const defaults = { day: 5, start: 540, end: 1080, offsets: [1440, 555, 30] };
-  // Store simulated Moscow wall time as minutes on a UTC calendar.
+  // Represent Moscow wall time on a UTC calendar for both clock modes.
   const parse = (value) => Date.parse(value + 'Z') / 60000;
   const format = (minute) => new Date(minute * 60000).toISOString().slice(0, 16);
+  const moscowClock = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+
+  function currentMinute() {
+    const parts = Object.fromEntries(moscowClock.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+    return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute)) / 60000;
+  }
 
   function windows(settings, from, to) {
     const dayStart = Math.floor(from / DAY) * DAY;
@@ -31,10 +40,12 @@ const ParkingSchedule = (() => {
     if (parkedAt === null) return [];
     const events = [];
     for (const { start, end } of windows(settings, from, to)) {
+      const reminderTimes = new Set();
       settings.offsets.forEach((offset, index) => {
         const time = start - offset;
-        if (from < time && time <= to && time >= parkedAt) {
+        if (from < time && time <= to && time >= parkedAt && !reminderTimes.has(time)) {
           events.push({ kind: 'reminder', time, index, start });
+          reminderTimes.add(time);
         }
       });
       const first = Math.max(start, sosFrom);
@@ -52,5 +63,5 @@ const ParkingSchedule = (() => {
     return start - Math.max(...settings.offsets) - SOS_INTERVAL;
   }
 
-  return { DAY, WEEK, SOS_INTERVAL, defaults, parse, format, period, collect, demoStart };
+  return { DAY, WEEK, SOS_INTERVAL, defaults, parse, format, currentMinute, period, collect, demoStart };
 })();
