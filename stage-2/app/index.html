@@ -45,6 +45,20 @@
         <p id="settings-result" role="status"></p>
       </form>
     </section>
+      <div class="clock-widget">
+        <div class="clock-face" id="analog-clock" aria-hidden="true">
+          <span class="dial-number dial-top">12</span>
+          <span class="dial-number dial-right">3</span>
+          <span class="dial-number dial-bottom">6</span>
+          <span class="dial-number dial-left">9</span>
+          <span class="clock-hand hour-hand"></span>
+          <span class="clock-hand minute-hand"></span>
+        </div>
+        <div>
+          <p class="clock-widget-label" id="analog-label">Время Санкт-Петербурга</p>
+          <time class="clock-widget-time" id="analog-time"></time>
+        </div>
+      </div>
       <section class="status" id="status" aria-live="polite">
         <p id="status-label"></p>
         <strong id="status-value"></strong>
