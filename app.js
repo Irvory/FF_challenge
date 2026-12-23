@@ -28,6 +28,7 @@ let isTest = false;
 let state = liveState;
 let renderedHistory;
 let settingsDirty = false;
+let settingsOpen = false;
 
 function saveState() {
   if (isTest) testState = state;
@@ -91,8 +92,8 @@ function render() {
   }
   $('parking').textContent = parked ? 'Уехал' : 'Припарковался';
   $('parking').dataset.parked = String(parked);
-  $('settings').hidden = parked;
-  $('settings-lock').hidden = !parked;
+  $('edit-schedule').hidden = parked;
+  renderSettings();
   $('parking-hint').hidden = parked;
   const banner = $('reminder-banner');
   const showReminder = parked && !active && reminder?.start === upcoming.start;
@@ -121,7 +122,7 @@ function render() {
 
 function fillSettings() {
   settingsDirty = false;
-  $('parking-hint').textContent = 'Перед парковкой проверь расписание и сохрани изменения.';
+  $('parking-hint').textContent = 'Перед парковкой проверь расписание. Чтобы изменить его, нажми на карандаш.';
   $('day').value = state.settings.day;
   $('start').value = clockLabel(state.settings.start);
   $('end').value = clockLabel(state.settings.end);
@@ -130,6 +131,17 @@ function fillSettings() {
     $('minutes-' + index).value = offset % 60;
   });
 }
+
+function renderSettings() {
+  const visible = settingsOpen && state.parkedAt === null;
+  $('schedule-panel').hidden = !visible;
+  $('edit-schedule').setAttribute('aria-expanded', String(visible));
+}
+
+$('edit-schedule').addEventListener('click', () => {
+  settingsOpen = !settingsOpen;
+  renderSettings();
+});
 
 function appendEvents(events) {
   if (!events.length) return;
@@ -183,6 +195,7 @@ $('clock-mode').addEventListener('click', () => {
   }
   $('clock-result').textContent = '';
   $('settings-result').textContent = '';
+  settingsOpen = false;
   fillSettings();
   render();
 });
@@ -210,13 +223,14 @@ $('parking').addEventListener('click', () => {
   } else {
     if (settingsDirty) {
       $('parking-hint').textContent = 'Сначала сохрани изменения в расписании, затем отметь парковку.';
-      $('settings').closest('details').open = true;
-      $('settings button[type="submit"]').focus();
+      settingsOpen = true;
+      renderSettings();
+      $('settings').querySelector('button[type="submit"]').focus();
       return;
     }
     state.parkedAt = state.now;
     state.sosFrom = state.now;
-    $('settings').closest('details').open = false;
+    settingsOpen = false;
     if (schedule.period(state.settings, state.now).active) {
       appendEvents([{ kind: 'sos', time: state.now }]);
     }
