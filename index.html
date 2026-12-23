@@ -21,6 +21,7 @@
         <strong id="status-value"></strong>
         <p id="status-detail"></p>
       </section>
+      <p class="reminder-banner" id="reminder-banner" role="status" hidden></p>
       <button id="parking" class="primary" type="button">Припарковался</button>
 
     <details class="settings">
@@ -51,9 +52,10 @@
     </article>
 
     <section class="demo">
-      <h2>Тестовые часы</h2>
-      <p class="demo-description">Передвинь время, чтобы проверить напоминания и SOS. Часы показывают время Санкт-Петербурга.</p>
-      <form id="clock">
+      <h2 id="clock-title">Время Санкт-Петербурга</h2>
+      <p class="current-time" id="current-time"></p>
+      <button id="clock-mode" type="button" aria-pressed="false">Тестовый режим</button>
+      <form id="clock" hidden>
         <label>Дата и время <input id="clock-value" type="datetime-local" min="2000-01-01T00:00" max="2099-12-31T23:59" required></label>
         <div class="actions">
           <button class="clock-apply" type="submit">Перейти ко времени</button>
@@ -63,7 +65,7 @@
       </form>
       <div class="journal-heading">
         <h3>Журнал уведомлений</h3>
-        <button class="reset" type="button" id="reset">Сбросить тест</button>
+        <button class="reset" type="button" id="reset" hidden>Сбросить тест</button>
       </div>
       <p id="empty">Здесь появятся напоминания и SOS.</p>
       <ol id="notifications" aria-live="polite"></ol>
