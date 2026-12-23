@@ -54,7 +54,7 @@ p { margin: .35rem 0; }
 .parking-hint { max-width: 18rem; margin: 0 0 .8rem; color: #646464; font-size: .875rem; line-height: 1.25; }
 .restriction { display: inline-block; margin: 0; padding: .45rem .9rem; border-radius: 999px; background: var(--schedule-surface); color: var(--ink); font-size: .97rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .restriction-row { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
-.clock-widget { display: flex; align-items: center; gap: .9rem; margin-top: 1rem; }
+.clock-widget { display: flex; align-items: center; gap: .9rem; margin-top: 32px; }
 .clock-face {
   position: relative;
   flex: 0 0 6.5rem;
@@ -88,7 +88,7 @@ p { margin: .35rem 0; }
   flex-direction: column;
   justify-content: space-between;
   min-height: 10.45rem;
-  margin: 1.05rem 0 .95rem;
+  margin: 32px 0 .95rem;
   padding: 1.15rem;
   border: 1px solid var(--ink);
   border-radius: 1.5rem;
