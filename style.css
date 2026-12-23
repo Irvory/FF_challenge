@@ -54,12 +54,41 @@ p { margin: .35rem 0; }
 .parking-hint { max-width: 18rem; margin: 0 0 .8rem; color: #646464; font-size: .875rem; line-height: 1.25; }
 .restriction { display: inline-block; margin: 0; padding: .45rem .9rem; border-radius: 999px; background: var(--schedule-surface); color: var(--ink); font-size: .97rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .restriction-row { display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+.clock-widget { display: flex; align-items: center; gap: .9rem; margin-top: 1rem; }
+.clock-face {
+  position: relative;
+  flex: 0 0 6.5rem;
+  aspect-ratio: 1;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--schedule-surface);
+}
+.dial-number { position: absolute; color: var(--muted); font-size: .72rem; line-height: 1; }
+.dial-top, .dial-bottom { left: 50%; transform: translateX(-50%); }
+.dial-top { top: .42rem; }
+.dial-bottom { bottom: .42rem; }
+.dial-left, .dial-right { top: 50%; transform: translateY(-50%); }
+.dial-left { left: .48rem; }
+.dial-right { right: .48rem; }
+.clock-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  border-radius: 999px;
+  background: var(--ink);
+  transform-origin: 50% 100%;
+}
+.hour-hand { width: .24rem; height: 23%; transform: translateX(-50%) rotate(var(--hour-angle, 0deg)); }
+.minute-hand { width: .15rem; height: 34%; transform: translateX(-50%) rotate(var(--minute-angle, 0deg)); }
+.clock-face::after { position: absolute; top: 50%; left: 50%; width: .42rem; height: .42rem; border-radius: 50%; background: var(--ink); content: ""; transform: translate(-50%, -50%); }
+.clock-widget-label { margin: 0; color: var(--muted); font-size: .85rem; }
+.clock-widget-time { display: block; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
 .status {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 10.45rem;
-  margin: 1.8rem 0 .95rem;
+  margin: 1.05rem 0 .95rem;
   padding: 1.15rem;
   border: 1px solid var(--ink);
   border-radius: 1.5rem;

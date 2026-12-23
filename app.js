@@ -66,6 +66,16 @@ function showDate(minute) {
   return dateLabel.format(new Date(minute * 60000));
 }
 
+function renderAnalogClock(now) {
+  const minuteOfDay = now % schedule.DAY;
+  const face = $('analog-clock');
+  face.style.setProperty('--hour-angle', (minuteOfDay % 720) / 2 + 'deg');
+  face.style.setProperty('--minute-angle', (minuteOfDay % 60) * 6 + 'deg');
+  $('analog-label').textContent = isTest ? 'Тестовое время' : 'Время Санкт-Петербурга';
+  $('analog-time').dateTime = schedule.format(now);
+  $('analog-time').textContent = clockLabel(minuteOfDay);
+}
+
 function render() {
   const { settings, now, parkedAt, sosFrom, reminder, history } = state;
   const { active, upcoming } = schedule.period(settings, now);
@@ -73,6 +83,7 @@ function render() {
   const showingSos = Boolean(active && parked);
   const overnight = settings.end < settings.start ? ' следующего дня' : '';
   $('restriction').textContent = weekdays[settings.day] + ', ' + clockLabel(settings.start) + ' — ' + clockLabel(settings.end) + overnight;
+  renderAnalogClock(now);
   $('status').classList.toggle('sos', showingSos);
   $('status').dataset.countdown = String(!active);
   $('status-label').textContent = showingSos ? 'SOS' : active ? 'Ограничение действует' : 'До ограничения осталось:';
