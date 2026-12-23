@@ -27,6 +27,7 @@ let testState;
 let isTest = false;
 let state = liveState;
 let renderedHistory;
+let settingsDirty = false;
 
 function saveState() {
   if (isTest) testState = state;
@@ -81,10 +82,18 @@ function render() {
       ? 'Следующее SOS через ' + durationLabel(untilNext)
       : 'Повторы прекратятся в ' + clockLabel(settings.end);
   } else {
-    $('status-detail').textContent = parked ? 'Машина отмечена как припаркованная' : '';
+    const nextReminder = parked && !active
+      ? schedule.reminders(settings, upcoming.start).find(({ time }) => time > now)
+      : null;
+    $('status-detail').textContent = !parked ? ''
+      : nextReminder ? 'Следующее напоминание — ' + showDate(nextReminder.time)
+      : 'Следующее оповещение — SOS в начале ограничения.';
   }
   $('parking').textContent = parked ? 'Уехал' : 'Припарковался';
   $('parking').dataset.parked = String(parked);
+  $('settings').hidden = parked;
+  $('settings-lock').hidden = !parked;
+  $('parking-hint').hidden = parked;
   const banner = $('reminder-banner');
   const showReminder = parked && !active && reminder?.start === upcoming.start;
   banner.hidden = !showReminder;
@@ -92,6 +101,9 @@ function render() {
   $('clock-title').textContent = isTest ? 'Тестовые часы' : 'Время Санкт-Петербурга';
   $('current-time').textContent = showDate(now);
   $('clock-mode').setAttribute('aria-pressed', String(isTest));
+  $('notification-note').textContent = isTest
+    ? 'Передвинь тестовые часы, чтобы увидеть напоминания.'
+    : 'Напоминания видны на открытой странице. Пуши на телефон пока не подключены.';
   $('clock').hidden = !isTest;
   $('reset').hidden = !isTest;
   if (isTest) $('clock-value').value = schedule.format(now);
@@ -108,6 +120,8 @@ function render() {
 }
 
 function fillSettings() {
+  settingsDirty = false;
+  $('parking-hint').textContent = 'Перед парковкой проверь расписание и сохрани изменения.';
   $('day').value = state.settings.day;
   $('start').value = clockLabel(state.settings.start);
   $('end').value = clockLabel(state.settings.end);
@@ -122,6 +136,17 @@ function appendEvents(events) {
   state.history = state.history.concat(events).slice(-100);
   const latest = events.at(-1);
   state.reminder = latest.kind === 'reminder' ? latest : null;
+}
+
+function recordReminderDueNow() {
+  const { settings, now, parkedAt } = state;
+  if (parkedAt === null) return;
+  const { upcoming } = schedule.period(settings, now);
+  const due = schedule.reminders(settings, upcoming.start).find(({ time }) => time === now);
+  if (!due) return;
+  const delivered = state.history.find(({ kind, time, start }) => kind === 'reminder' && time === now && start === due.start);
+  if (delivered) state.reminder = delivered;
+  else appendEvents([due]);
 }
 
 function commit() {
@@ -145,6 +170,8 @@ $('clock-mode').addEventListener('click', () => {
     isTest = false;
     state = liveState;
     state.now = schedule.currentMinute();
+    recordReminderDueNow();
+    saveState();
   } else {
     synchronizeLiveClock();
     if (!testState) {
@@ -181,11 +208,19 @@ $('parking').addEventListener('click', () => {
     state.sosFrom = null;
     state.reminder = null;
   } else {
+    if (settingsDirty) {
+      $('parking-hint').textContent = 'Сначала сохрани изменения в расписании, затем отметь парковку.';
+      $('settings').closest('details').open = true;
+      $('settings button[type="submit"]').focus();
+      return;
+    }
     state.parkedAt = state.now;
     state.sosFrom = state.now;
+    $('settings').closest('details').open = false;
     if (schedule.period(state.settings, state.now).active) {
       appendEvents([{ kind: 'sos', time: state.now }]);
     }
+    recordReminderDueNow();
   }
   commit();
 });
@@ -202,9 +237,15 @@ $('reset').addEventListener('click', () => {
   commit();
 });
 
+$('settings').addEventListener('input', () => {
+  settingsDirty = true;
+  $('parking-hint').textContent = 'Сначала сохрани изменения в расписании, затем отметь парковку.';
+});
+
 $('settings').addEventListener('submit', (event) => {
   event.preventDefault();
   synchronizeLiveClock();
+  if (state.parkedAt !== null) return;
   const result = $('settings-result');
   const next = {
     day: Number($('day').value),
@@ -216,26 +257,15 @@ $('settings').addEventListener('submit', (event) => {
     result.textContent = 'Начало и конец должны отличаться. Интервал напоминания — от минуты до 7 суток.';
     return;
   }
-  const previous = state.settings;
-  const changedWindow = next.day !== previous.day || next.start !== previous.start || next.end !== previous.end;
-  const previousActive = schedule.period(previous, state.now).active;
   state.settings = next;
-  if (changedWindow || next.offsets.some((offset, index) => offset !== previous.offsets[index])) {
-    state.reminder = null;
-  }
-  if (changedWindow && state.parkedAt !== null) {
-    const nextActive = schedule.period(next, state.now).active;
-    if (nextActive && (!previousActive || previousActive.start !== nextActive.start)) {
-      state.sosFrom = state.now;
-      appendEvents([{ kind: 'sos', time: state.now }]);
-    }
-  }
-  result.textContent = 'Расписание сохранено. Будущие уведомления пересчитаны.';
+  fillSettings();
+  result.textContent = 'Расписание сохранено. Теперь можно отметить парковку.';
   commit();
 });
 
 fillSettings();
-render();
+recordReminderDueNow();
+commit();
 window.setInterval(synchronizeLiveClock, 1000);
 window.addEventListener('focus', synchronizeLiveClock);
 document.addEventListener('visibilitychange', () => {

@@ -36,18 +36,20 @@ const ParkingSchedule = (() => {
     };
   }
 
+  function reminders(settings, start) {
+    const byTime = new Map();
+    settings.offsets.forEach((offset, index) => {
+      const time = start - offset;
+      if (!byTime.has(time)) byTime.set(time, { kind: 'reminder', time, index, start });
+    });
+    return [...byTime.values()].sort((left, right) => left.time - right.time);
+  }
+
   function collect(settings, parkedAt, sosFrom, from, to) {
     if (parkedAt === null) return [];
     const events = [];
     for (const { start, end } of windows(settings, from, to)) {
-      const reminderTimes = new Set();
-      settings.offsets.forEach((offset, index) => {
-        const time = start - offset;
-        if (from < time && time <= to && time >= parkedAt && !reminderTimes.has(time)) {
-          events.push({ kind: 'reminder', time, index, start });
-          reminderTimes.add(time);
-        }
-      });
+      events.push(...reminders(settings, start).filter(({ time }) => from < time && time <= to && time >= parkedAt));
       const first = Math.max(start, sosFrom);
       const elapsed = Math.max(0, Math.floor((from - first) / SOS_INTERVAL) + 1);
       for (let time = first + elapsed * SOS_INTERVAL; time < end && time <= to; time += SOS_INTERVAL) {
@@ -63,5 +65,5 @@ const ParkingSchedule = (() => {
     return start - Math.max(...settings.offsets) - SOS_INTERVAL;
   }
 
-  return { DAY, WEEK, SOS_INTERVAL, defaults, parse, format, currentMinute, period, collect, demoStart };
+  return { DAY, WEEK, SOS_INTERVAL, defaults, parse, format, currentMinute, period, reminders, collect, demoStart };
 })();

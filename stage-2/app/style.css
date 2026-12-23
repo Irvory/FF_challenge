@@ -85,6 +85,7 @@ p { margin: .35rem 0; }
   color: #20320c;
   font-weight: 650;
 }
+.notification-note { margin: .65rem 0 0; color: var(--muted); font-size: .86rem; }
 button, select, input { font: inherit; color: inherit; }
 button {
   min-height: 2.75rem;

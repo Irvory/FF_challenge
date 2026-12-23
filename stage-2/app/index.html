@@ -16,16 +16,9 @@
         <h1 id="parking-title">Парковка у дома</h1>
         <p class="restriction" id="restriction"></p>
       </header>
-      <section class="status" id="status" aria-live="polite">
-        <p id="status-label"></p>
-        <strong id="status-value"></strong>
-        <p id="status-detail"></p>
-      </section>
-      <p class="reminder-banner" id="reminder-banner" role="status" hidden></p>
-      <button id="parking" class="primary" type="button">Припарковался</button>
-
     <details class="settings">
       <summary>Расписание и напоминания</summary>
+      <p id="settings-lock" hidden>Чтобы изменить расписание, сначала отметь отъезд кнопкой «Уехал».</p>
       <form id="settings">
         <label>День начала ограничения
           <select id="day">
@@ -49,6 +42,15 @@
         <p id="settings-result" role="status"></p>
       </form>
     </details>
+      <p class="notification-note" id="parking-hint">Перед парковкой проверь расписание и сохрани изменения.</p>
+      <section class="status" id="status" aria-live="polite">
+        <p id="status-label"></p>
+        <strong id="status-value"></strong>
+        <p id="status-detail"></p>
+      </section>
+      <p class="reminder-banner" id="reminder-banner" role="status" hidden></p>
+      <button id="parking" class="primary" type="button">Припарковался</button>
+      <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
     </article>
 
     <section class="demo">
