@@ -60,8 +60,7 @@ const ParkingSchedule = (() => {
   }
 
   function demoStart(settings) {
-    const reference = parse('2026-12-20T00:00');
-    const start = period(settings, reference - 1).upcoming.start;
+    const start = period(settings, currentMinute() - 1).upcoming.start;
     return start - Math.max(...settings.offsets) - SOS_INTERVAL;
   }
 
