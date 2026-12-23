@@ -14,11 +14,12 @@
       <header>
         <span class="parking-sign" aria-hidden="true">P</span>
         <h1 id="parking-title">Парковка у дома</h1>
-        <p class="restriction" id="restriction"></p>
+        <div class="restriction-row">
+          <p class="restriction" id="restriction"></p>
+          <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><span aria-hidden="true">✎</span></button>
+        </div>
       </header>
-    <details class="settings">
-      <summary>Расписание и напоминания</summary>
-      <p id="settings-lock" hidden>Чтобы изменить расписание, сначала отметь отъезд кнопкой «Уехал».</p>
+    <section class="settings" id="schedule-panel" aria-label="Расписание и напоминания" hidden>
       <form id="settings">
         <label>День начала ограничения
           <select id="day">
@@ -41,8 +42,8 @@
         <button type="submit">Сохранить расписание</button>
         <p id="settings-result" role="status"></p>
       </form>
-    </details>
-      <p class="notification-note" id="parking-hint">Перед парковкой проверь расписание и сохрани изменения.</p>
+    </section>
+      <p class="notification-note" id="parking-hint">Перед парковкой проверь расписание. Чтобы изменить его, нажми на карандаш.</p>
       <section class="status" id="status" aria-live="polite">
         <p id="status-label"></p>
         <strong id="status-value"></strong>
