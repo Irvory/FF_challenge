@@ -110,6 +110,16 @@ function render() {
     : 'Напоминания видны на открытой странице. Пуши на телефон пока не подключены.';
   $('clock').hidden = !isTest;
   $('reset').hidden = !isTest;
+  $('test-parking').hidden = !isTest;
+  if (isTest) {
+    $('test-parking').classList.toggle('sos', showingSos);
+    $('test-parking-toggle').textContent = parked ? 'Завершить тестовую парковку' : 'Отметить тестовую парковку';
+    $('test-parking-status').textContent = showingSos
+      ? 'SOS. Ограничение действует, машина отмечена как припаркованная.'
+      : active
+        ? 'Ограничение уже действует. Отметьте тестовую парковку, чтобы увидеть SOS.'
+        : 'До начала ограничения ' + durationLabel(upcoming.start - now) + '.';
+  }
   if (history === renderedHistory) return;
   renderedHistory = history;
   $('empty').hidden = history.length > 0;
@@ -231,7 +241,7 @@ function advance(target) {
   commit();
 }
 
-$('parking').addEventListener('click', () => {
+function toggleParking() {
   synchronizeLiveClock();
   if (state.parkedAt !== null) {
     state.parkedAt = null;
@@ -254,6 +264,11 @@ $('parking').addEventListener('click', () => {
     recordReminderDueNow();
   }
   commit();
+}
+
+$('parking').addEventListener('click', toggleParking);
+$('test-parking-toggle').addEventListener('click', () => {
+  if (isTest) toggleParking();
 });
 
 $('clock').addEventListener('submit', (event) => {
