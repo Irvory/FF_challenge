@@ -74,6 +74,7 @@ function render() {
   const overnight = settings.end < settings.start ? ' следующего дня' : '';
   $('restriction').textContent = weekdays[settings.day] + ', ' + clockLabel(settings.start) + '–' + clockLabel(settings.end) + overnight;
   $('status').classList.toggle('sos', showingSos);
+  $('status').dataset.countdown = String(!active);
   $('status-label').textContent = showingSos ? 'SOS' : active ? 'Ограничение действует' : 'До ограничения';
   $('status-value').textContent = showingSos ? 'Ограничение уже действует' : active ? 'До ' + clockLabel(settings.end) : durationLabel(upcoming.start - now);
   if (showingSos) {
