@@ -109,8 +109,8 @@ button:hover { background: #f1f1f1; }
   font-size: 1.08rem;
 }
 .primary:hover { background: #bef253; border-color: #bef253; }
-.primary[data-parked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.primary[data-parked="true"]:hover { background: #303030; border-color: #303030; }
+.primary[data-parked="true"], #settings button[type="submit"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.primary[data-parked="true"]:hover, #settings button[type="submit"]:hover { background: #303030; border-color: #303030; }
 :focus-visible { outline: 3px solid #111; outline-offset: 3px; }
 .edit-schedule { display: inline-grid; place-items: center; flex: 0 0 2.75rem; padding: 0; border-color: transparent; background: var(--schedule-surface); }
 .edit-schedule span { width: 1rem; height: .38rem; font-size: 0; background: var(--ink); transform: rotate(-45deg); clip-path: polygon(0 50%, 20% 0, 78% 0, 78% 100%, 20% 100%, 0 50%, 86% 50%, 86% 0, 100% 0, 100% 100%, 86% 100%, 86% 50%); }
