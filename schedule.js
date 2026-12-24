@@ -11,10 +11,11 @@ const ParkingSchedule = (() => {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   });
 
-  function currentMinute() {
-    const parts = Object.fromEntries(moscowClock.formatToParts(new Date()).map(({ type, value }) => [type, value]));
+  function wallMinuteAt(instant) {
+    const parts = Object.fromEntries(moscowClock.formatToParts(new Date(instant)).map(({ type, value }) => [type, value]));
     return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute)) / 60000;
   }
+  const currentMinute = () => wallMinuteAt(Date.now());
 
   function windows(settings, from, to) {
     const dayStart = Math.floor(from / DAY) * DAY;
@@ -77,5 +78,6 @@ const ParkingSchedule = (() => {
     return (reminders(settings, start)[0]?.time ?? start) - SOS_INTERVAL;
   }
 
-  return { DAY, SOS_INTERVAL, defaults, parse, format, currentMinute, period, reminders, collect, demoStart, migrateSettings };
+  return { DAY, SOS_INTERVAL, defaults, parse, format, currentMinute, wallMinuteAt, period, reminders, collect, demoStart, migrateSettings };
 })();
+globalThis.ParkingSchedule = ParkingSchedule;
