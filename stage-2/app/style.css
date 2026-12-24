@@ -98,8 +98,8 @@ button:hover { background: #eee; }
 .primary, #settings button[type="submit"] { border: 0; background: var(--lime); }
 .primary { margin-top: 24px; color: var(--ink); }
 .primary:hover, #settings button[type="submit"]:hover { background: #b9ee41; }
-.primary[data-parked="true"], [data-phase="blocked"] .primary { background: white; }
-.primary[data-parked="true"]:hover, [data-phase="blocked"] .primary:hover { background: #eee; }
+.primary[data-parked="true"] { background: white; }
+.primary[data-parked="true"]:hover { background: #eee; }
 [data-phase="blocked"] .primary:disabled { background: #a39e9e; color: #eee; }
 button:disabled { cursor: default; }
 .edit-schedule, .settings-back { display: inline-grid; flex: 0 0 44px; width: 44px; place-items: center; padding: 0; border: 0; background: var(--soft); }

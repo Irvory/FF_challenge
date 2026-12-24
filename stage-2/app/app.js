@@ -41,7 +41,6 @@ let settingsOpen = false;
 let notificationsOpen = false;
 let notificationFilter = 'new';
 let parkingHint = '';
-let blockedDeparture = false;
 
 function persistState(key, value) {
   try {
@@ -209,7 +208,6 @@ function render() {
   const previousPhase = card.dataset.phase;
   const showSosOverNotifications = showingSos && previousPhase !== phase && notificationsOpen;
   if (previousPhase !== phase) {
-    blockedDeparture = false;
     const parkingTransition = (previousPhase === 'ready' && phase === 'parked')
       || (previousPhase === 'parked' && phase === 'ready');
     card.classList.toggle('parking-transition', parkingTransition);
@@ -223,7 +221,7 @@ function render() {
     : blocked ? 'Ограничения парковки до ' + restrictionEnd
     : parked ? 'Собираешься уехать?' : 'Привет, готов припарковаться?';
   $('parking-hint').textContent = showingSos ? 'Срочно перепаркуй машину, чтобы не получить штраф.'
-    : blocked ? (blockedDeparture ? 'Выбери другое место для парковки.' : 'На участке уже действуют ограничения.')
+    : blocked ? 'На участке уже действуют ограничения.'
     : parked ? 'Если ты готов покинуть место парковки, не забудь отметить, что ты уехал.'
     : parkingHint || 'Укажи расписание ограничений, а потом отметь парковку.';
   const overnight = settings.end < settings.start ? ' следующего дня' : '';
@@ -247,8 +245,8 @@ function render() {
       : nextReminder ? 'Следующее напоминание — ' + showDate(nextReminder.time)
       : 'Следующее оповещение — SOS в начале ограничения.';
   }
-  $('parking').textContent = parked || (blocked && !departedDuringRestriction) ? 'Уехать' : 'Припарковаться';
-  $('parking').disabled = departedDuringRestriction;
+  $('parking').textContent = parked ? 'Уехать' : 'Припарковаться';
+  $('parking').disabled = blocked;
   $('report-parked').hidden = !blocked || departedDuringRestriction;
   $('parking').dataset.parked = String(parked);
   $('edit-schedule').hidden = parked;
@@ -427,11 +425,7 @@ function toggleParking() {
     state.parkedAt = null;
     state.sosFrom = null;
   } else {
-    if (active) {
-      blockedDeparture = true;
-      render();
-      return;
-    }
+    if (active) return;
     if (settingsDirty) {
       parkingHint = 'Сначала сохрани расписание, затем отметь парковку.';
       settingsOpen = true;
