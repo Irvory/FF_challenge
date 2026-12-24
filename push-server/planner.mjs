@@ -7,7 +7,8 @@ export function nextDelivery(state, now, lastTime = -Infinity) {
   if (state.parkedAt === null) return null;
   const wallNow = schedule.wallMinuteAt(now);
   const from = Math.max(wallNow - 1, lastTime);
-  const event = schedule.collect(state.settings, state.parkedAt, state.sosFrom, from, wallNow + 8 * schedule.DAY)[0];
+  const horizon = Math.max(wallNow + 8 * schedule.DAY, state.settings.range?.start ?? wallNow);
+  const event = schedule.collect(state.settings, state.parkedAt, state.sosFrom, from, horizon)[0];
   if (!event) return null;
   const window = event.kind === 'sos' ? schedule.period(state.settings, event.time).active : null;
   const deadline = event.kind === 'sos' ? window.end : event.start;

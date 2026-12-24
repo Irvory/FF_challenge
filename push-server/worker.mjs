@@ -22,13 +22,17 @@ function validSubscription(subscription) {
 
 function validState(state) {
   const settings = state?.settings;
-  if (!settings || !within(settings.day, 0, 6) || !within(settings.start, 0, 1439)
-    || !within(settings.end, 0, 1439) || settings.start === settings.end
-    || typeof settings.exact !== 'boolean' || typeof settings.quarterHour !== 'boolean'
+  if (!settings || typeof settings.exact !== 'boolean' || typeof settings.quarterHour !== 'boolean'
     || !Array.isArray(settings.times) || settings.times.length !== 3
     || !settings.times.every(time => time === null || within(time, 0, 1439))
     || !within(state.revision, 0, Number.MAX_SAFE_INTEGER) || !validSubscription(state.subscription)) return false;
-  const now = globalThis.ParkingSchedule.currentMinute();
+  const schedule = globalThis.ParkingSchedule;
+  const validWindow = settings.range === undefined
+    ? within(settings.day, 0, 6) && within(settings.start, 0, 1439)
+      && within(settings.end, 0, 1439) && settings.start !== settings.end
+    : schedule.validRange(settings.range);
+  if (!validWindow) return false;
+  const now = schedule.currentMinute();
   if (state.parkedAt === null) return state.sosFrom === null;
   return within(state.parkedAt, 0, now + 2) && within(state.sosFrom, state.parkedAt, now + 2);
 }
