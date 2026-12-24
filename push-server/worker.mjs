@@ -23,15 +23,18 @@ function validSubscription(subscription) {
 function validState(state) {
   const settings = state?.settings;
   if (!settings || typeof settings.exact !== 'boolean' || typeof settings.quarterHour !== 'boolean'
-    || !Array.isArray(settings.times) || settings.times.length !== 3
-    || !settings.times.every(time => time === null || within(time, 0, 1439))
     || !within(state.revision, 0, Number.MAX_SAFE_INTEGER) || !validSubscription(state.subscription)) return false;
   const schedule = globalThis.ParkingSchedule;
   const validWindow = settings.range === undefined
     ? within(settings.day, 0, 6) && within(settings.start, 0, 1439)
-      && within(settings.end, 0, 1439) && settings.start !== settings.end
+      && within(settings.end, 0, 1439) && within(schedule.endDay(settings), 0, 6) && schedule.weeklyDuration(settings) > 0
     : schedule.validRange(settings.range);
   if (!validWindow) return false;
+  const hasSlots = settings.slots !== undefined;
+  const slots = hasSlots ? settings.slots : settings.times;
+  if (!Array.isArray(slots) || slots.length !== 3) return false;
+  const validSlot = hasSlots ? (slot) => schedule.validReminder(settings, slot) : (slot) => within(slot, 0, 1439);
+  if (!slots.every(slot => slot === null || validSlot(slot))) return false;
   const now = schedule.currentMinute();
   if (state.parkedAt === null) return state.sosFrom === null;
   return within(state.parkedAt, 0, now + 2) && within(state.sosFrom, state.parkedAt, now + 2);

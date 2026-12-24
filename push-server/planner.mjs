@@ -33,9 +33,10 @@ export function notificationFor({ kind, time, start }) {
     tag: 'parking-sos-' + time,
   };
   const remaining = start - time;
-  const hours = Math.floor(remaining / 60);
+  const days = Math.floor(remaining / schedule.DAY);
+  const hours = Math.floor((remaining % schedule.DAY) / 60);
   const minutes = remaining % 60;
-  const duration = [hours && hours + ' ч', minutes && minutes + ' мин'].filter(Boolean).join(' ');
+  const duration = [days && days + ' д', hours && hours + ' ч', minutes && minutes + ' мин'].filter(Boolean).join(' ');
   return {
     title: 'ПаркОкно · напоминание',
     body: 'До ограничения парковки ' + duration + '.',
