@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Напоминает переставить машину до начала ограничения парковки.">
   <title>ПаркОкно</title>
-  <link rel="stylesheet" href="style.css?v=restriction-days">
+  <link rel="stylesheet" href="style.css?v=schedule-layout">
   <script src="schedule.js?v=restriction-days" defer></script>
   <script src="push-config.js" defer></script>
   <script src="push-client.js" defer></script>
-  <script src="app.js?v=restriction-days" defer></script>
+  <script src="app.js?v=schedule-layout" defer></script>
 </head>
 <body>
   <main>
@@ -46,16 +46,16 @@
               <h2 id="restriction-heading">Ограничения</h2>
               <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><img src="assets/edit.svg" alt=""></button>
             </div>
-            <dl class="restriction-badges">
-              <div class="restriction">
-                <dt>Начало</dt>
-                <dd><span id="restriction-start-day"></span><time id="restriction-start-time"></time></dd>
-              </div>
-              <div class="restriction">
-                <dt>Конец</dt>
-                <dd><span id="restriction-end-day"></span><time id="restriction-end-time"></time></dd>
-              </div>
-            </dl>
+            <div class="restriction-badges">
+              <button class="restriction" id="edit-restriction-start" type="button" aria-controls="schedule-panel" aria-expanded="false">
+                <span class="restriction-label">Начало</span>
+                <span class="restriction-value"><span id="restriction-start-day"></span> <time id="restriction-start-time"></time></span>
+              </button>
+              <button class="restriction" id="edit-restriction-end" type="button" aria-controls="schedule-panel" aria-expanded="false">
+                <span class="restriction-label">Конец</span>
+                <span class="restriction-value"><span id="restriction-end-day"></span> <time id="restriction-end-time"></time></span>
+              </button>
+            </div>
             <p class="restriction-zone" id="restriction-zone" hidden>Расписание по времени Санкт-Петербурга</p>
           </section>
         </div>
@@ -64,12 +64,6 @@
       <button class="settings-back" id="settings-back" type="button" aria-label="Назад"><img src="assets/back.svg" alt=""></button>
       <h2>Расписание</h2>
       <form id="settings">
-        <label>Тип ограничения
-          <select id="restriction-type">
-            <option value="weekly">Каждую неделю</option>
-            <option value="dated">На конкретные даты</option>
-          </select>
-        </label>
         <fieldset id="weekly-days" class="row date-row" aria-label="Дни ограничения">
           <label>День начала <select id="start-day" required></select></label>
           <label>День окончания <select id="end-day" required></select></label>

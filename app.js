@@ -5,6 +5,7 @@ const $ = (id) => document.getElementById(id);
 const weekdays = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 const ordinal = ['Первое', 'Второе', 'Третье'];
 const reminderIndices = [0, 1, 2];
+const scheduleControls = ['edit-schedule', 'edit-restriction-start', 'edit-restriction-end'].map($);
 const alertText = 'SOS. Ограничение уже началось. Если машина ещё на участке, переставь её.';
 
 function freshState(settings, now) {
@@ -38,6 +39,7 @@ let state = liveState;
 let renderedNotifications;
 let settingsDirty = false;
 let settingsOpen = false;
+let settingsTrigger = scheduleControls[0];
 let notificationsOpen = false;
 let notificationFilter = 'new';
 let parkingHint = '';
@@ -243,9 +245,11 @@ function renderAnalogClock(scheduleTime) {
   face.style.setProperty('--hour-angle', (minuteOfDay % 720) / 2 + 'deg');
   face.style.setProperty('--minute-angle', (minuteOfDay % 60) * 6 + 'deg');
   $('analog-label').textContent = isTest ? 'тестовое время' : cityName || 'Местное время';
-  $('analog-time').dateTime = schedule.format(now);
+  const isoTime = schedule.format(now);
+  $('analog-time').dateTime = isoTime;
   const day = new Date(now * 60000).getUTCDay();
-  $('analog-time').textContent = weekdays[day].toLowerCase() + ', ' + clockLabel(minuteOfDay);
+  const date = isoTime.slice(8, 10) + '.' + isoTime.slice(5, 7);
+  $('analog-time').textContent = date + ', ' + weekdays[day].toLowerCase() + ', ' + clockLabel(minuteOfDay);
   $('restriction-zone').hidden = isTest || now === scheduleTime;
 }
 
@@ -380,7 +384,6 @@ function fillSettings() {
   const { day, start, end, range } = state.settings;
   $('start-day').value = String(range ? new Date(range.start * 60000).getUTCDay() : day);
   $('end-day').value = String(range ? new Date(range.end * 60000).getUTCDay() : schedule.endDay(state.settings));
-  $('restriction-type').value = range ? 'dated' : 'weekly';
   $('start-date').value = range ? schedule.format(range.start).slice(0, 10) : '';
   $('end-date').value = range ? schedule.format(range.end).slice(0, 10) : '';
   $('start').value = clockLabel(range ? schedule.timeOfDay(range.start) : start);
@@ -396,7 +399,7 @@ function fillSettings() {
 }
 
 function renderScheduleFields() {
-  const dated = $('restriction-type').value === 'dated';
+  const dated = Boolean(state.settings.range);
   $('weekly-days').hidden = $('weekly-days').disabled = dated;
   $('restriction-dates').hidden = $('restriction-dates').disabled = !dated;
   $('exact-times').hidden = $('exact-times').disabled = !$('exact-reminders').checked;
@@ -409,24 +412,31 @@ function renderScheduleFields() {
 }
 
 function renderSettings() {
-  const visible = settingsOpen && state.parkedAt === null;
+  const parked = state.parkedAt !== null;
+  const visible = settingsOpen && !parked;
   $('schedule-panel').hidden = !visible;
-  $('edit-schedule').setAttribute('aria-expanded', String(visible));
+  for (const control of scheduleControls) {
+    control.disabled = parked;
+    control.setAttribute('aria-expanded', String(visible));
+  }
   $('parking-title').closest('.parking-card').classList.toggle('settings-open', visible);
 }
 
-$('edit-schedule').addEventListener('click', () => {
-  settingsOpen = !settingsOpen;
-  renderSettings();
-  if (settingsOpen) $('settings-back').focus();
-});
+for (const control of scheduleControls) {
+  control.addEventListener('click', () => {
+    settingsTrigger = control;
+    settingsOpen = true;
+    renderSettings();
+    $('settings-back').focus();
+  });
+}
 
 function cancelSettings() {
   fillSettings();
   $('settings-result').textContent = '';
   settingsOpen = false;
   render();
-  $('edit-schedule').focus();
+  settingsTrigger.focus();
 }
 
 $('settings-back').addEventListener('click', cancelSettings);
@@ -592,7 +602,7 @@ $('settings').addEventListener('submit', (event) => {
   synchronizeLiveClock();
   if (state.parkedAt !== null) return;
   const result = $('settings-result');
-  const dated = $('restriction-type').value === 'dated';
+  const dated = Boolean(state.settings.range);
   const start = $('start').value;
   const end = $('end').value;
   const windowSettings = dated
@@ -643,7 +653,7 @@ $('settings').addEventListener('submit', (event) => {
   parkingHint = 'Расписание сохранено. Теперь можно отметить парковку.';
   settingsOpen = false;
   commit(true);
-  $('edit-schedule').focus();
+  settingsTrigger.focus();
 });
 
 try {

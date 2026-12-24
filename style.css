@@ -44,9 +44,11 @@ h2, h3, p { margin: 0; }
 .restriction-zone { color: var(--muted); font-size: .8rem; }
 .restriction-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .restriction-badges { display: grid; gap: 8px; margin: 0; }
-.restriction { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 14px; border-radius: 24px; background: var(--soft); }
-.restriction dt { color: var(--muted); font-size: 13px; }
-.restriction dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 8px; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; text-align: right; }
+button.restriction { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 14px; border: 0; border-radius: 24px; background: var(--soft); }
+button.restriction:enabled:hover { background: #e5e5e5; }
+button.restriction:disabled { cursor: default; }
+.restriction-label { color: var(--muted); font-size: 13px; font-weight: 400; }
+.restriction-value { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 8px; min-width: 0; font-size: 14px; font-weight: 700; text-align: right; }
 .restriction time { white-space: nowrap; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .clock-widget { display: flex; align-items: center; gap: 16px; max-width: 323px; margin-left: -4px; padding: 10px; border-radius: 24px; background: var(--soft); }
 .clock-face { position: relative; flex: 0 0 56px; height: 57px; }
@@ -66,23 +68,22 @@ h2, h3, p { margin: 0; }
 [data-phase="ready"] .status, [data-phase="parked"] .status { background: #171915; }
 .status.sos { background: var(--alert); }
 .status-art { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
-.glow { position: absolute; max-width: none; opacity: 0; filter: saturate(1.22) brightness(1.24); }
-.glow-start { right: -1px; top: -53px; }
-.glow-parked { left: -9px; top: -58px; }
-.glow-green { left: calc(100% - 195px); top: -74px; }
+.glow { position: absolute; max-width: none; opacity: 0; filter: saturate(1.22) brightness(1.24); transform: scaleX(-1); }
+.glow-start { left: -1px; top: -53px; }
+.glow-parked { right: -9px; top: -58px; }
+.glow-green { right: calc(100% - 195px); top: -74px; }
 [data-phase="ready"] .glow-start, [data-phase="parked"] .glow-parked,
 [data-phase="ready"] .glow-green, [data-phase="parked"] .glow-green { opacity: 1; }
-[data-phase="parked"] .glow-green { left: -116px; top: -141px; }
-.car-crop { position: absolute; top: 19px; left: calc(100% - 263px); width: 263px; height: 143px; overflow: hidden; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 30%)) drop-shadow(0 9px 10px rgb(0 0 0 / 18%)); }
-.car-crop img { position: absolute; top: -79px; left: 30px; width: 288px; height: 288px; object-fit: cover; transform: rotate(90deg); }
+[data-phase="parked"] .glow-green { right: -116px; top: -141px; }
+.car-crop { position: absolute; top: 19px; left: -110px; width: 263px; height: 143px; overflow: hidden; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 30%)) drop-shadow(0 9px 10px rgb(0 0 0 / 18%)); }
+.car-crop img { position: absolute; top: -79px; left: -20px; width: 288px; height: 288px; object-fit: cover; transform: rotate(90deg); }
 [data-phase="ready"] .car-normal, [data-phase="parked"] .car-normal { filter: saturate(1.15) contrast(1.08) brightness(1.01); }
-[data-phase="parked"] .car-crop { left: -88px; }
+[data-phase="parked"] .car-crop { left: calc(100% - 160px); }
 [data-phase="sos"] .car-crop, [data-phase="blocked"] .car-crop { top: 24px; left: 40px; }
-[data-phase="parked"] .car-crop img, [data-phase="sos"] .car-crop img, [data-phase="blocked"] .car-crop img { left: -20px; }
-.parking-transition .car-crop, .parking-transition .car-crop img { transition: left 1.4s ease-in-out; }
-.parking-transition .glow { transition: opacity 1.4s ease-in-out, left 1.4s ease-in-out, top 1.4s ease-in-out; }
+.parking-transition .car-crop { transition: left 1.4s ease-in-out; }
+.parking-transition .glow { transition: opacity 1.4s ease-in-out, right 1.4s ease-in-out, top 1.4s ease-in-out; }
 @media (prefers-reduced-motion: reduce) {
-  .parking-transition .car-crop, .parking-transition .car-crop img, .parking-transition .glow { transition: none; }
+  .parking-transition .car-crop, .parking-transition .glow { transition: none; }
 }
 .car-blocked, [data-phase="blocked"] .car-normal { display: none; }
 [data-phase="blocked"] .car-blocked { display: block; }
