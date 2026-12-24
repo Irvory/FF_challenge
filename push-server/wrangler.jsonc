@@ -2,6 +2,10 @@
   "name": "parkokno-push",
   "main": "worker.mjs",
   "compatibility_date": "2026-08-01",
+  "observability": {
+    "enabled": true,
+    "logs": { "invocation_logs": false }
+  },
   "vars": {
     "APP_ORIGIN": "https://irvory.github.io"
   },

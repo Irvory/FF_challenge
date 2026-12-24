@@ -3,6 +3,8 @@ const ParkingPush = (() => {
   const key = 'parkokno-push-v1';
   const button = document.getElementById('push-toggle');
   const result = document.getElementById('push-status');
+  const testButton = document.getElementById('push-test');
+  const testResult = document.getElementById('push-test-status');
   const supported = Boolean(api && isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
   let credentials;
   try {
@@ -15,15 +17,21 @@ const ParkingPush = (() => {
   let sent;
   let sending = false;
   let busy = false;
+  let testing = false;
+  const serverClock = new Intl.DateTimeFormat('ru-RU', {
+    timeZone: 'Europe/Moscow', weekday: 'short', hour: '2-digit', minute: '2-digit',
+  });
 
   function render() {
     button.disabled = !supported || busy;
     button.textContent = credentials ? 'Отключить пуши' : 'Включить пуши на Android';
+    testButton.hidden = !credentials;
+    testButton.disabled = !supported || busy || testing || sending || !sent;
   }
 
   async function request(path, options) {
     const response = await fetch(api + path, { ...options, signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error('Push API ' + response.status);
+    if (!response.ok) throw Object.assign(new Error('Push API ' + response.status), { status: response.status });
     return response;
   }
 
@@ -32,12 +40,15 @@ const ParkingPush = (() => {
       method,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + credentials.token },
       body: body ? JSON.stringify(body) : undefined,
+      keepalive: true,
     };
   }
 
   async function drain() {
     if (!supported || busy || sending || !credentials || latest === sent) return;
     sending = true;
+    result.textContent = 'Сохраняю расписание на сервере…';
+    render();
     try {
       if (!subscription) {
         const registration = await navigator.serviceWorker.getRegistration();
@@ -47,14 +58,18 @@ const ParkingPush = (() => {
         result.textContent = 'Для пушей нужно разрешить уведомления в браузере.';
         return;
       }
+      let next;
       while (latest && latest !== sent) {
         const snapshot = latest;
-        await request('/device/' + credentials.id, endpointOptions('PUT', {
+        const response = await request('/device/' + credentials.id, endpointOptions('PUT', {
           ...JSON.parse(snapshot), subscription: subscription.toJSON(),
         }));
+        next = response.status === 200 ? await response.json() : null;
         sent = snapshot;
       }
-      result.textContent = 'Пуши включены. Расписание синхронизировано.';
+      result.textContent = next?.due
+        ? 'Расписание синхронизировано. Следующий ' + (next.kind === 'sos' ? 'SOS' : 'пуш') + ': ' + serverClock.format(next.due) + ' по Санкт-Петербургу.'
+        : 'Расписание синхронизировано. Пока нет запланированных пушей.';
     } catch {
       result.textContent = 'Пуши не синхронизированы. Проверь подключение. Приложение попробует ещё раз при возврате на страницу.';
     } finally {
@@ -87,6 +102,7 @@ const ParkingPush = (() => {
         subscription = null;
         sent = null;
         result.textContent = 'Пуши отключены.';
+        testResult.textContent = '';
       } else {
         if (await Notification.requestPermission() !== 'granted') {
           result.textContent = 'Браузер не разрешил уведомления.';
@@ -108,6 +124,23 @@ const ParkingPush = (() => {
       render();
     }
     if (credentials) void drain();
+  });
+  testButton.addEventListener('click', async () => {
+    if (!credentials || testing || sending) return;
+    testing = true;
+    testResult.textContent = 'Запрашиваю пробный пуш…';
+    render();
+    try {
+      await request('/device/' + credentials.id, endpointOptions('POST'));
+      testResult.textContent = 'Пробный пуш запланирован через 30 секунд. Вкладку можно закрыть.';
+    } catch (error) {
+      testResult.textContent = error.status === 429
+        ? 'Подожди минуту перед следующей проверкой.'
+        : 'Не удалось запланировать пробный пуш.';
+    } finally {
+      testing = false;
+      render();
+    }
   });
   window.addEventListener('online', drain);
   window.addEventListener('focus', drain);

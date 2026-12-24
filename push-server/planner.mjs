@@ -21,6 +21,11 @@ export function nextDelivery(state, now, lastTime = -Infinity) {
 }
 
 export function notificationFor({ kind, time, start }) {
+  if (kind === 'test') return {
+    title: 'ПаркОкно · проверка пушей',
+    body: 'Телефон получил тестовое уведомление.',
+    tag: 'parking-test-' + time,
+  };
   if (kind === 'sos') return {
     title: 'ПаркОкно · SOS',
     body: 'Ограничение парковки уже действует. Переставь машину и отметь отъезд.',

@@ -60,7 +60,7 @@ export default {
     if (request.headers.get('Origin') !== env.APP_ORIGIN) return empty(403);
     const cors = {
       'Access-Control-Allow-Origin': env.APP_ORIGIN,
-      'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
       'Cache-Control': 'no-store',
       Vary: 'Origin',
@@ -71,7 +71,7 @@ export default {
     else if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) response = empty(503);
     else if (path === '/config' && request.method === 'GET') {
       response = Response.json({ publicKey: env.VAPID_PUBLIC_KEY });
-    } else if (path.startsWith('/device/') && uuid.test(path.slice(8)) && ['PUT', 'DELETE'].includes(request.method)) {
+    } else if (path.startsWith('/device/') && uuid.test(path.slice(8)) && ['PUT', 'POST', 'DELETE'].includes(request.method)) {
       const device = env.PUSH_DEVICES.get(env.PUSH_DEVICES.idFromName(path.slice(8)));
       response = await device.fetch(request);
     } else response = empty(404);
@@ -96,26 +96,49 @@ export class PushDevice extends DurableObject {
         await this.ctx.storage.delete('device');
         return empty(204);
       }
+      if (request.method === 'POST') {
+        if (!previous) return empty(404);
+        const now = Date.now();
+        if (previous.lastTestAt && previous.lastTestAt + 60_000 > now) return empty(429);
+        previous.lastTestAt = now;
+        previous.test = { due: now + 30_000, expires: now + 150_000, event: { kind: 'test', time: now } };
+        await this.saveAlarm(previous);
+        return Response.json({ due: previous.test.due });
+      }
       if (previous && next.revision < previous.state.revision) return empty(204);
-      const device = { token, state: next, lastTime: previous?.lastTime ?? null };
+      const device = { ...previous, token, state: next, lastTime: previous?.lastTime ?? null };
       await this.plan(device);
-      return empty(204);
+      return Response.json({ due: device.next?.due ?? null, kind: device.next?.event.kind ?? null });
     });
   }
 
   async plan(device) {
     device.next = nextDelivery(device.state, Date.now(), device.lastTime ?? -Infinity);
+    await this.saveAlarm(device);
+  }
+
+  pending(device) {
+    if (!device.test) return device.next;
+    if (!device.next) return device.test;
+    return device.next.due <= device.test.due ? device.next : device.test;
+  }
+
+  async saveAlarm(device) {
+    const pending = this.pending(device);
     await this.ctx.storage.put('device', device);
-    if (device.next) await this.ctx.storage.setAlarm(device.next.due);
+    if (pending) await this.ctx.storage.setAlarm(pending.due);
     else await this.ctx.storage.deleteAlarm();
+    console.info('push_schedule', { kind: pending?.event.kind ?? null, due: pending?.due ?? null });
   }
 
   async alarm() {
     await this.ctx.blockConcurrencyWhile(async () => {
       const device = await this.ctx.storage.get('device');
-      if (!device?.next) return;
+      if (!device) return;
+      const pending = this.pending(device);
+      if (!pending) return;
       const now = Date.now();
-      const { due, expires, event } = device.next;
+      const { due, expires, event } = pending;
       if (now < due) {
         await this.ctx.storage.setAlarm(due);
         return;
@@ -133,6 +156,7 @@ export class PushDevice extends DurableObject {
         const response = await fetch(subscription.endpoint, {
           ...payload, redirect: 'error', signal: AbortSignal.timeout(8000),
         });
+        console.info('push_delivery', { kind: event.kind, status: response.status, due });
         if ([404, 410].includes(response.status)) {
           await this.ctx.storage.delete('device');
           return;
@@ -141,9 +165,14 @@ export class PushDevice extends DurableObject {
           throw new Error('Temporary delivery failure');
         }
         if (!response.ok) console.warn('Push service rejected a notification', response.status);
+      } else console.info('push_expired', { kind: event.kind, due });
+      if (event.kind === 'test') {
+        device.test = null;
+        await this.saveAlarm(device);
+      } else {
+        device.lastTime = event.time;
+        await this.plan(device);
       }
-      device.lastTime = event.time;
-      await this.plan(device);
     });
   }
 }
