@@ -41,6 +41,9 @@ let settingsOpen = false;
 let notificationsOpen = false;
 let notificationFilter = 'new';
 let parkingHint = '';
+let cityName = '';
+let bellState;
+let bellAnimation;
 
 function persistState(key, value) {
   try {
@@ -119,8 +122,28 @@ function markNotificationsRead(ids) {
   commit();
 }
 
+function animateNotificationBell(unread) {
+  const changed = bellState?.test === isTest && bellState.history !== state.history
+    && unread.some(event => !bellState.ids.has(notificationId(event)));
+  if (bellState?.test !== isTest || bellState.history !== state.history) {
+    bellState = { test: isTest, history: state.history, ids: new Set(state.history.map(notificationId)) };
+  }
+  if (!changed || notificationsOpen || settingsOpen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const bell = $('notifications-open').querySelector('.bell-icon');
+  bellAnimation?.cancel();
+  bellAnimation = bell.animate([
+    { transform: 'rotate(0)' },
+    { transform: 'rotate(-20deg)' },
+    { transform: 'rotate(16deg)' },
+    { transform: 'rotate(-9deg)' },
+    { transform: 'rotate(6deg)' },
+    { transform: 'rotate(0)' },
+  ], { duration: 550, easing: 'ease-in-out' });
+}
+
 function renderNotifications() {
   const unread = unreadNotifications();
+  animateNotificationBell(unread);
   const count = unread.length;
   $('notifications-count').textContent = count;
   $('notifications-count').hidden = count === 0;
@@ -185,16 +208,52 @@ $('notifications-back').addEventListener('click', () => {
 $('notifications-new').addEventListener('click', () => selectNotificationFilter('new'));
 $('notifications-all').addEventListener('click', () => selectNotificationFilter('all'));
 
-function renderAnalogClock(now) {
+function localClockMinute() {
+  const date = new Date();
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), date.getHours(), date.getMinutes()) / 60000;
+}
+
+function renderAnalogClock(scheduleTime) {
+  const now = isTest ? scheduleTime : localClockMinute();
   const minuteOfDay = now % schedule.DAY;
   const face = $('analog-clock');
   face.style.setProperty('--hour-angle', (minuteOfDay % 720) / 2 + 'deg');
   face.style.setProperty('--minute-angle', (minuteOfDay % 60) * 6 + 'deg');
-  $('analog-label').textContent = isTest ? 'тестовое время' : 'в Санкт-Петербурге';
+  $('analog-label').textContent = isTest ? 'тестовое время' : cityName || 'Местное время';
   $('analog-time').dateTime = schedule.format(now);
   const day = new Date(now * 60000).getUTCDay();
   $('analog-time').textContent = weekdays[day].toLowerCase() + ', ' + clockLabel(minuteOfDay);
+  $('restriction-zone').hidden = isTest || now === scheduleTime;
 }
+
+$('locate-city').addEventListener('click', async () => {
+  const button = $('locate-city');
+  const result = $('city-result');
+  button.disabled = true;
+  result.textContent = 'Определяю город…';
+  try {
+    if (!navigator.geolocation) throw new Error('Geolocation unavailable');
+    const { coords } = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 });
+    });
+    const endpoint = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
+    endpoint.search = new URLSearchParams({
+      latitude: String(coords.latitude), longitude: String(coords.longitude), localityLanguage: 'ru',
+    });
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer' });
+    if (!response.ok) throw new Error('City lookup failed');
+    const data = await response.json();
+    const city = [data.city, data.locality].find(value => typeof value === 'string' && value.trim());
+    if (!city) throw new Error('City unavailable');
+    cityName = city.trim();
+    result.textContent = 'Город: ' + cityName;
+    renderAnalogClock(state.now);
+  } catch {
+    result.textContent = 'Не удалось определить город. Часы показывают местное время устройства.';
+  } finally {
+    button.disabled = false;
+  }
+});
 
 function render() {
   const { settings, now, parkedAt, sosFrom, departedWindow } = state;
@@ -268,6 +327,7 @@ function render() {
     ? 'Передвинь тестовые часы, чтобы увидеть напоминания.'
     : 'Напоминания видны на открытой странице. Пуши на телефон пока не подключены.';
   $('clock').hidden = !isTest;
+  $('city-lookup').hidden = isTest;
   $('reset').hidden = !isTest;
   $('test-parking').hidden = !isTest;
   if (isTest) {

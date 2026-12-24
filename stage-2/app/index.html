@@ -30,7 +30,7 @@
           </div>
           <div>
             <time class="clock-widget-time" id="analog-time"></time>
-            <p class="clock-widget-label" id="analog-label">в Санкт-Петербурге</p>
+            <p class="clock-widget-label" id="analog-label">Местное время</p>
           </div>
         </div>
         <div class="restriction-summary">
@@ -45,6 +45,7 @@
               <p class="restriction" id="restriction"></p>
               <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><img src="assets/edit.svg" alt=""></button>
             </div>
+            <p class="restriction-zone" id="restriction-zone" hidden>Расписание по времени Санкт-Петербурга</p>
           </section>
         </div>
       </header>
@@ -116,6 +117,11 @@
         <h2 id="clock-title">Время Санкт-Петербурга</h2>
         <p class="current-time" id="current-time"></p>
         <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
+      </div>
+      <div id="city-lookup">
+        <button id="locate-city" type="button" aria-describedby="city-privacy">Определить город</button>
+        <p class="notification-note" id="city-privacy">С твоего разрешения координаты будут отправлены в BigDataCloud, чтобы определить город.</p>
+        <p id="city-result" role="status"></p>
       </div>
       <button id="clock-mode" type="button" aria-controls="clock">Включить тестовый режим</button>
       <p class="live-test-notice" id="live-test-notice" role="status" hidden></p>
