@@ -11,6 +11,13 @@ const ParkingSchedule = (() => {
   const validRange = (range) => Number.isInteger(range?.start) && Number.isInteger(range?.end)
     && firstDateMinute <= range.start && range.start < range.end && range.end <= lastDateMinute;
   const timeOfDay = (minute) => (minute % DAY + DAY) % DAY;
+  const endDay = ({ day, start, end, endDay }) => endDay ?? (day + Number(end < start)) % 7;
+  const weeklyStart = ({ day, start }) => day * DAY + start;
+  function weeklyDuration(settings) {
+    const finishDay = endDay(settings);
+    if (finishDay === settings.day) return settings.end - settings.start;
+    return (finishDay * DAY + settings.end - weeklyStart(settings) + WEEK) % WEEK;
+  }
   const moscowClock = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -27,7 +34,7 @@ const ParkingSchedule = (() => {
     const dayStart = Math.floor(from / DAY) * DAY;
     const weekday = new Date(dayStart * 60000).getUTCDay();
     const thisWeek = dayStart + ((settings.day - weekday + 7) % 7) * DAY;
-    const duration = (settings.end - settings.start + DAY) % DAY;
+    const duration = weeklyDuration(settings);
     const result = [];
     for (let start = thisWeek - 2 * WEEK + settings.start; start <= to + WEEK; start += WEEK) {
       result.push({ start, end: start + duration });
@@ -43,18 +50,38 @@ const ParkingSchedule = (() => {
     };
   }
 
+  function configuredReminders(settings) {
+    if (settings.slots) return settings.slots;
+    const start = settings.range?.start ?? weeklyStart(settings);
+    return settings.times.map((minute) => {
+      if (minute === null) return null;
+      const instant = start - ((timeOfDay(start) - minute + DAY) % DAY || DAY);
+      return settings.range ? instant : (instant + WEEK) % WEEK;
+    });
+  }
+
+  function validReminder(settings, slot) {
+    if (!Number.isInteger(slot)) return false;
+    if (settings.range) return firstDateMinute <= slot && slot < settings.range.start;
+    const elapsed = (slot - weeklyStart(settings) + WEEK) % WEEK;
+    return slot >= 0 && slot < WEEK && elapsed >= weeklyDuration(settings);
+  }
+
   function reminders(settings, start) {
     const byTime = new Map();
+    const available = settings.range ? Infinity : WEEK - weeklyDuration(settings);
     const add = (offset, index) => {
       const time = start - offset;
       if (!byTime.has(time)) byTime.set(time, { kind: 'reminder', time, index, start });
     };
     if (settings.exact) {
-      settings.times.forEach((minute, index) => {
-        if (minute !== null) add((timeOfDay(start) - minute + DAY) % DAY || DAY, index);
+      configuredReminders(settings).forEach((slot, index) => {
+        if (!validReminder(settings, slot)) return;
+        const offset = settings.range ? start - slot : (weeklyStart(settings) - slot + WEEK) % WEEK;
+        add(offset, index);
       });
     }
-    if (settings.quarterHour) [60, 45, 30, 15].forEach(offset => add(offset, null));
+    if (settings.quarterHour) [60, 45, 30, 15].filter(offset => offset <= available).forEach(offset => add(offset, null));
     return [...byTime.values()].sort((left, right) => left.time - right.time);
   }
 
@@ -81,9 +108,11 @@ const ParkingSchedule = (() => {
 
   function demoStart(settings) {
     const start = settings.range?.start ?? period(settings, currentMinute() - 1).upcoming.start;
-    return (reminders(settings, start)[0]?.time ?? start) - SOS_INTERVAL;
+    const beforeReminder = (reminders(settings, start)[0]?.time ?? start) - SOS_INTERVAL;
+    return settings.range ? beforeReminder : Math.max(beforeReminder, start - (WEEK - weeklyDuration(settings)));
   }
 
-  return { DAY, SOS_INTERVAL, defaults, parse, format, timeOfDay, validRange, currentMinute, wallMinuteAt, period, reminders, collect, demoStart, migrateSettings };
+  return { DAY, SOS_INTERVAL, defaults, parse, format, timeOfDay, endDay, weeklyDuration, validRange,
+    configuredReminders, validReminder, currentMinute, wallMinuteAt, period, reminders, collect, demoStart, migrateSettings };
 })();
 globalThis.ParkingSchedule = ParkingSchedule;

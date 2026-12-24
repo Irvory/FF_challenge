@@ -4,6 +4,7 @@ const liveStorageKey = 'parking-live-v1';
 const $ = (id) => document.getElementById(id);
 const weekdays = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
 const ordinal = ['Первое', 'Второе', 'Третье'];
+const reminderIndices = [0, 1, 2];
 const alertText = 'SOS. Ограничение уже началось. Если машина ещё на участке, переставь её.';
 
 function freshState(settings, now) {
@@ -96,9 +97,29 @@ const dateLabel = new Intl.DateTimeFormat('ru-RU', {
 const rangeDateLabel = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
 });
+const badgeDateLabel = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric',
+});
 
 function showDate(minute) {
   return dateLabel.format(new Date(minute * 60000));
+}
+
+function renderRestrictionBadges(settings) {
+  const { range } = settings;
+  const endpoints = [
+    ['start', settings.day],
+    ['end', range ? null : schedule.endDay(settings)],
+  ];
+  for (const [edge, weekday] of endpoints) {
+    const minute = range ? schedule.timeOfDay(range[edge]) : settings[edge];
+    $('restriction-' + edge + '-day').textContent = range
+      ? badgeDateLabel.format(range[edge] * 60000)
+      : weekdays[weekday];
+    const time = $('restriction-' + edge + '-time');
+    time.textContent = clockLabel(minute);
+    time.dateTime = range ? schedule.format(range[edge]) : time.textContent;
+  }
 }
 
 function notificationMessage(event) {
@@ -278,9 +299,9 @@ function render() {
   if (showSosOverNotifications) notificationsOpen = false;
   const restrictionEnd = active && (settings.range
     ? rangeDateLabel.format(active.end * 60000)
-    : clockLabel(settings.end) + (
-      Math.floor(active.end / schedule.DAY) > Math.floor(now / schedule.DAY) ? ' завтра' : ''
-    ));
+    : Math.floor(active.end / schedule.DAY) === Math.floor(now / schedule.DAY)
+      ? clockLabel(settings.end)
+      : showDate(active.end));
   $('parking-title').textContent = showingSos ? 'Ограничения уже действуют!'
     : blocked ? 'Ограничения парковки до ' + restrictionEnd
     : parked ? 'Собираешься уехать?'
@@ -290,10 +311,7 @@ function render() {
     : parked ? 'Если ты готов покинуть место парковки, не забудь отметить, что ты уехал.'
     : rangeEnded ? 'Укажи новое расписание, чтобы получать напоминания.'
     : parkingHint || 'Укажи расписание ограничений, а потом отметь парковку.';
-  const overnight = settings.end < settings.start ? ' следующего дня' : '';
-  $('restriction').textContent = settings.range
-    ? rangeDateLabel.format(settings.range.start * 60000) + ' — ' + rangeDateLabel.format(settings.range.end * 60000)
-    : weekdays[settings.day] + ', ' + clockLabel(settings.start) + ' — ' + clockLabel(settings.end) + overnight;
+  renderRestrictionBadges(settings);
   renderAnalogClock(now);
   $('status').classList.toggle('sos', Boolean(active));
   $('status').dataset.countdown = String(!active && !rangeEnded);
@@ -360,8 +378,8 @@ function fillSettings() {
   settingsDirty = false;
   parkingHint = '';
   const { day, start, end, range } = state.settings;
-  const weekday = range ? new Date(range.start * 60000).getUTCDay() : day;
-  $('settings').querySelector('input[name="day"][value="' + weekday + '"]').checked = true;
+  $('start-day').value = String(range ? new Date(range.start * 60000).getUTCDay() : day);
+  $('end-day').value = String(range ? new Date(range.end * 60000).getUTCDay() : schedule.endDay(state.settings));
   $('restriction-type').value = range ? 'dated' : 'weekly';
   $('start-date').value = range ? schedule.format(range.start).slice(0, 10) : '';
   $('end-date').value = range ? schedule.format(range.end).slice(0, 10) : '';
@@ -369,8 +387,10 @@ function fillSettings() {
   $('end').value = clockLabel(range ? schedule.timeOfDay(range.end) : end);
   $('quarter-reminders').checked = state.settings.quarterHour;
   $('exact-reminders').checked = state.settings.exact;
-  state.settings.times.forEach((minute, index) => {
-    $('reminder-' + index).value = minute === null ? '' : clockLabel(minute);
+  schedule.configuredReminders(state.settings).forEach((slot, index) => {
+    $('reminder-day-' + index).value = slot !== null && !range ? String(Math.floor(slot / schedule.DAY)) : '';
+    $('reminder-date-' + index).value = slot !== null && range ? schedule.format(slot).slice(0, 10) : '';
+    $('reminder-' + index).value = slot === null ? '' : clockLabel(schedule.timeOfDay(slot));
   });
   renderScheduleFields();
 }
@@ -379,7 +399,13 @@ function renderScheduleFields() {
   const dated = $('restriction-type').value === 'dated';
   $('weekly-days').hidden = $('weekly-days').disabled = dated;
   $('restriction-dates').hidden = $('restriction-dates').disabled = !dated;
-  $('exact-times').hidden = !$('exact-reminders').checked;
+  $('exact-times').hidden = $('exact-times').disabled = !$('exact-reminders').checked;
+  for (const index of reminderIndices) {
+    const day = $('reminder-day-' + index);
+    const date = $('reminder-date-' + index);
+    day.parentElement.hidden = day.disabled = dated;
+    date.parentElement.hidden = date.disabled = !dated;
+  }
 }
 
 function renderSettings() {
@@ -574,28 +600,42 @@ $('settings').addEventListener('submit', (event) => {
       start: schedule.parse($('start-date').value + 'T' + start),
       end: schedule.parse($('end-date').value + 'T' + end),
     } }
-    : { day: Number($('settings').querySelector('input[name="day"]:checked').value),
+    : { day: Number($('start-day').value), endDay: Number($('end-day').value),
       start: clockMinutes(start), end: clockMinutes(end) };
   if (dated && !schedule.validRange(windowSettings.range)) {
     result.textContent = 'Окончание ограничения должно быть позже начала.';
     return;
   }
-  if (!dated && windowSettings.start === windowSettings.end) {
-    result.textContent = 'Начало и конец должны отличаться.';
+  if (!dated && schedule.weeklyDuration(windowSettings) <= 0) {
+    result.textContent = 'Если начало и окончание в один день, время окончания должно быть позже.';
     return;
   }
+  const slots = reminderIndices.map(index => {
+    const time = $('reminder-' + index).value;
+    if (!time) return null;
+    if (dated) return schedule.parse($('reminder-date-' + index).value + 'T' + time);
+    const day = $('reminder-day-' + index).value;
+    return day === '' ? NaN : Number(day) * schedule.DAY + clockMinutes(time);
+  });
   const next = {
     ...windowSettings,
     quarterHour: $('quarter-reminders').checked,
     exact: $('exact-reminders').checked,
-    times: [0, 1, 2].map(index => {
-      const value = $('reminder-' + index).value;
-      return value ? clockMinutes(value) : null;
-    }),
+    slots,
   };
-  if (next.exact && next.times.every(minute => minute === null)) {
-    result.textContent = 'Укажи хотя бы одно время напоминания.';
-    return;
+  if (next.exact) {
+    if (slots.every(slot => slot === null) || slots.some(Number.isNaN)) {
+      result.textContent = 'Укажи день и время для каждого напоминания.';
+      return;
+    }
+    if (slots.some(slot => slot !== null && !schedule.validReminder(next, slot))) {
+      result.textContent = dated
+        ? 'Напоминания должны быть до начала ограничения.'
+        : 'Напоминания должны быть вне периода ограничения.';
+      return;
+    }
+  } else {
+    next.slots = slots.map(slot => schedule.validReminder(next, slot) ? slot : null);
   }
   state.settings = next;
   fillSettings();
@@ -610,6 +650,11 @@ try {
   liveSnapshot = localStorage.getItem(liveStorageKey);
 } catch {
   $('storage-warning').hidden = false;
+}
+for (const id of ['start-day', 'end-day', ...reminderIndices.map(index => 'reminder-day-' + index)]) {
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    $(id).add(new Option(weekdays[day], String(day)));
+  }
 }
 fillSettings();
 synchronizeLiveClock();

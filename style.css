@@ -40,10 +40,14 @@ h2, h3, p { margin: 0; }
 .parking-hint { color: var(--muted); font-size: 16px; line-height: 1.32; }
 .restriction-summary { display: grid; gap: 24px; }
 .restriction-schedule { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #e6e6e6; }
-.restriction-schedule h2 { font-size: 16px; font-weight: 400; line-height: 1.25; }
+.restriction-schedule h2 { font-size: 16pt; font-weight: 400; line-height: 1.2; }
 .restriction-zone { color: var(--muted); font-size: .8rem; }
-.restriction-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
-.restriction { padding: .52rem 1rem; border-radius: 999px; background: var(--soft); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.restriction-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.restriction-badges { display: grid; gap: 8px; margin: 0; }
+.restriction { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 10px 14px; border-radius: 24px; background: var(--soft); }
+.restriction dt { color: var(--muted); font-size: 13px; }
+.restriction dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 8px; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; text-align: right; }
+.restriction time { white-space: nowrap; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .clock-widget { display: flex; align-items: center; gap: 16px; max-width: 323px; margin-left: -4px; padding: 10px; border-radius: 24px; background: var(--soft); }
 .clock-face { position: relative; flex: 0 0 56px; height: 57px; }
 .clock-art { position: absolute; left: -11px; top: -6px; max-width: none; }
@@ -129,24 +133,27 @@ input:not([type="radio"]), #settings select { min-width: 0; width: 100%; min-hei
 #settings input[type="time"]::-webkit-calendar-picker-indicator { opacity: 1; background: url("assets/time.svg") center no-repeat; }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.day-selection legend { padding: 0 0 14px; color: var(--muted); }
-.day-options { display: flex; flex-wrap: wrap; gap: 12px; }
-.day-options label { position: relative; }
-.day-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.day-options span { display: block; padding: 10px 16px; min-height: 44px; border: 1px solid var(--border); border-radius: 999px; font-size: 16px; font-weight: 700; cursor: pointer; }
 .settings .row { grid-template-columns: repeat(2, minmax(0, 125px)); gap: 30px; }
 .settings .date-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.day-options input:checked + span { background: var(--ink); color: white; border-color: var(--ink); }
-.day-options input:focus-visible + span { outline: 2px solid #606b18; outline-offset: 2px; }
-#settings fieldset:not(.day-selection) legend { padding: 10px 0 8px; font-size: 24px; font-weight: 700; }
+#notification-settings > legend { padding: 10px 0 8px; font-size: 24px; font-weight: 700; }
 .notification-switch { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 20px; padding: 12px 0 16px; font-size: 16px; line-height: 1.5; cursor: pointer; }
 .notification-switch + .notification-switch { background: url("assets/divider.svg") center top no-repeat; }
 .notification-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .switch-art { width: 56px; height: 27px; background: url("assets/switch-off.svg") center no-repeat; }
 .notification-switch input:checked + .switch-art { background-image: url("assets/switch-on.svg"); }
 .notification-switch input:focus-visible + .switch-art { outline: 2px solid #606b18; outline-offset: 3px; border-radius: 999px; }
-.interval { display: grid; grid-template-columns: minmax(0, 1fr) minmax(112px, 125px); align-items: center; gap: 8px; margin-bottom: 8px; padding: 12px 16px; border-radius: 24px; background: var(--soft); font-size: 16px; }
-.interval input:not([type="radio"]) { background: transparent; }
+#exact-times { display: grid; gap: 16px; }
+.reminder-slot legend { padding-bottom: 6px; font-size: 14px; }
+#settings .reminder-slot select {
+  appearance: none;
+  padding-inline-end: 34px;
+  background: white url("assets/calendar.svg") right 10px center / 18px 18px no-repeat;
+  text-overflow: ellipsis;
+}
+.reminder-slot input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  background: url("assets/calendar.svg") center / 18px 18px no-repeat;
+}
 
 .demo { display: grid; gap: var(--section-gap); border-radius: 24px; }
 .demo > form { margin-top: 0; }

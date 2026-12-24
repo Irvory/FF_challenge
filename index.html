@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Напоминает переставить машину до начала ограничения парковки.">
   <title>ПаркОкно</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="schedule.js?v=dated-restrictions" defer></script>
+  <link rel="stylesheet" href="style.css?v=restriction-days">
+  <script src="schedule.js?v=restriction-days" defer></script>
   <script src="push-config.js" defer></script>
   <script src="push-client.js" defer></script>
-  <script src="app.js?v=dated-restrictions" defer></script>
+  <script src="app.js?v=restriction-days" defer></script>
 </head>
 <body>
   <main>
@@ -42,11 +42,20 @@
             <button class="report-parked" id="report-parked" type="button" hidden>Машина уже стоит здесь</button>
           </div>
           <section class="restriction-schedule" aria-labelledby="restriction-heading">
-            <h2 id="restriction-heading">Расписание ограничений</h2>
-            <div class="restriction-row">
-              <p class="restriction" id="restriction"></p>
+            <div class="restriction-heading-row">
+              <h2 id="restriction-heading">Ограничения</h2>
               <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><img src="assets/edit.svg" alt=""></button>
             </div>
+            <dl class="restriction-badges">
+              <div class="restriction">
+                <dt>Начало</dt>
+                <dd><span id="restriction-start-day"></span><time id="restriction-start-time"></time></dd>
+              </div>
+              <div class="restriction">
+                <dt>Конец</dt>
+                <dd><span id="restriction-end-day"></span><time id="restriction-end-time"></time></dd>
+              </div>
+            </dl>
             <p class="restriction-zone" id="restriction-zone" hidden>Расписание по времени Санкт-Петербурга</p>
           </section>
         </div>
@@ -61,17 +70,9 @@
             <option value="dated">На конкретные даты</option>
           </select>
         </label>
-        <fieldset class="day-selection" id="weekly-days">
-          <legend>День начала ограничения</legend>
-          <div class="day-options">
-            <label><input type="radio" name="day" value="1" required><span>Понедельник</span></label>
-            <label><input type="radio" name="day" value="2"><span>Вторник</span></label>
-            <label><input type="radio" name="day" value="3"><span>Среда</span></label>
-            <label><input type="radio" name="day" value="4"><span>Четверг</span></label>
-            <label><input type="radio" name="day" value="5"><span>Пятница</span></label>
-            <label><input type="radio" name="day" value="6"><span>Суббота</span></label>
-            <label><input type="radio" name="day" value="0"><span>Воскресенье</span></label>
-          </div>
+        <fieldset id="weekly-days" class="row date-row" aria-label="Дни ограничения">
+          <label>День начала <select id="start-day" required></select></label>
+          <label>День окончания <select id="end-day" required></select></label>
         </fieldset>
         <fieldset id="restriction-dates" class="row date-row" aria-label="Даты ограничения" hidden disabled>
           <label>Дата начала <input id="start-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
@@ -81,15 +82,36 @@
           <label>Время начала <input id="start" type="time" required></label>
           <label>Время окончания <input id="end" type="time" required></label>
         </div>
-        <fieldset>
+        <fieldset id="notification-settings">
           <legend>Напоминания</legend>
           <label class="notification-switch"><span>Каждые 15 мин. в течение последнего часа</span><input id="quarter-reminders" type="checkbox" role="switch"><span class="switch-art" aria-hidden="true"></span></label>
-          <label class="notification-switch"><span>В определённое время в течение последних 24 часов</span><input id="exact-reminders" type="checkbox" role="switch" aria-controls="exact-times"><span class="switch-art" aria-hidden="true"></span></label>
-          <div id="exact-times">
-            <label class="interval"><span>Первый раз</span><input id="reminder-0" type="time"></label>
-            <label class="interval"><span>Второй раз</span><input id="reminder-1" type="time"></label>
-            <label class="interval"><span>Третий раз</span><input id="reminder-2" type="time"></label>
-          </div>
+          <label class="notification-switch"><span>В заданное время</span><input id="exact-reminders" type="checkbox" role="switch" aria-controls="exact-times"><span class="switch-art" aria-hidden="true"></span></label>
+          <fieldset id="exact-times" aria-label="Расписание напоминаний">
+            <fieldset class="reminder-slot">
+              <legend>Первое напоминание</legend>
+              <div class="row date-row">
+                <div><select id="reminder-day-0" aria-label="День первого напоминания"><option value="">Выбери день</option></select></div>
+                <div hidden><input id="reminder-date-0" type="date" aria-label="Дата первого напоминания" min="0001-01-01" max="9999-12-31" disabled></div>
+                <input id="reminder-0" type="time" aria-label="Время первого напоминания">
+              </div>
+            </fieldset>
+            <fieldset class="reminder-slot">
+              <legend>Второе напоминание</legend>
+              <div class="row date-row">
+                <div><select id="reminder-day-1" aria-label="День второго напоминания"><option value="">Выбери день</option></select></div>
+                <div hidden><input id="reminder-date-1" type="date" aria-label="Дата второго напоминания" min="0001-01-01" max="9999-12-31" disabled></div>
+                <input id="reminder-1" type="time" aria-label="Время второго напоминания">
+              </div>
+            </fieldset>
+            <fieldset class="reminder-slot">
+              <legend>Третье напоминание</legend>
+              <div class="row date-row">
+                <div><select id="reminder-day-2" aria-label="День третьего напоминания"><option value="">Выбери день</option></select></div>
+                <div hidden><input id="reminder-date-2" type="date" aria-label="Дата третьего напоминания" min="0001-01-01" max="9999-12-31" disabled></div>
+                <input id="reminder-2" type="time" aria-label="Время третьего напоминания">
+              </div>
+            </fieldset>
+          </fieldset>
         </fieldset>
         <div class="settings-actions">
           <button type="submit">Сохранить изменения</button>
