@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Парковка у дома</title>
+  <title>ПаркОкно</title>
   <link rel="stylesheet" href="style.css">
   <script src="schedule.js" defer></script>
   <script src="app.js" defer></script>
@@ -12,67 +12,109 @@
   <main>
     <article class="parking-card" aria-labelledby="parking-title">
       <header>
-        <span class="parking-sign" aria-hidden="true">P</span>
-        <span class="test-badge" id="test-badge" hidden>Тестовый режим</span>
-        <h1 id="parking-title">Парковка у дома</h1>
+        <div class="brand">
+          <img src="assets/logo.png" alt="" width="42" height="42"><span>ПаркОкно</span>
+          <span class="test-badge" id="test-badge" hidden>Тестовый режим</span>
+          <button id="notifications-open" class="notifications-open" type="button" aria-label="Уведомления" aria-controls="notifications-panel" aria-expanded="false">
+            <span class="bell-icon" aria-hidden="true"></span>
+            <span id="notifications-count" class="notifications-count" aria-hidden="true" hidden></span>
+          </button>
+        </div>
         <div class="clock-widget">
           <div class="clock-face" id="analog-clock" aria-hidden="true">
-            <span class="dial-number dial-top">12</span>
-            <span class="dial-number dial-right">3</span>
-            <span class="dial-number dial-bottom">6</span>
-            <span class="dial-number dial-left">9</span>
+            <img class="clock-art" src="assets/clock.svg" alt="">
+            <img class="clock-art clock-art-sos" src="assets/clock-sos.svg" alt="">
             <span class="clock-hand hour-hand"></span>
             <span class="clock-hand minute-hand"></span>
           </div>
           <div>
-            <p class="clock-widget-label" id="analog-label">Время Санкт-Петербурга</p>
             <time class="clock-widget-time" id="analog-time"></time>
+            <p class="clock-widget-label" id="analog-label">в Санкт-Петербурге</p>
           </div>
         </div>
-        <p class="parking-hint" id="parking-hint" role="status">Проверьте расписание ограничений, а потом отметьте парковку.</p>
-        <div class="restriction-row">
-          <p class="restriction" id="restriction"></p>
-          <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><span aria-hidden="true">✎</span></button>
+        <div class="restriction-summary">
+          <div class="parking-intro">
+            <h1 id="parking-title" tabindex="-1">Привет, готов припарковаться?</h1>
+            <p class="parking-hint" id="parking-hint" role="status"></p>
+            <button class="report-parked" id="report-parked" type="button" hidden>Машина уже стоит здесь</button>
+          </div>
+          <div class="restriction-row">
+            <p class="restriction" id="restriction"></p>
+            <button class="edit-schedule" id="edit-schedule" type="button" aria-label="Редактировать расписание и напоминания" aria-controls="schedule-panel" aria-expanded="false" title="Редактировать расписание и напоминания"><img src="assets/edit.svg" alt=""></button>
+          </div>
         </div>
       </header>
     <section class="settings" id="schedule-panel" aria-label="Расписание и напоминания" hidden>
+      <button class="settings-back" id="settings-back" type="button" aria-label="Назад"><img src="assets/back.svg" alt=""></button>
+      <h2>Расписание</h2>
       <form id="settings">
-        <label>День начала ограничения
-          <select id="day">
-            <option value="1">Понедельник</option><option value="2">Вторник</option>
-            <option value="3">Среда</option><option value="4">Четверг</option>
-            <option value="5">Пятница</option><option value="6">Суббота</option>
-            <option value="0">Воскресенье</option>
-          </select>
-        </label>
+        <fieldset class="day-selection">
+          <legend>День начала ограничения</legend>
+          <div class="day-options">
+            <label><input type="radio" name="day" value="1" required><span>Понедельник</span></label>
+            <label><input type="radio" name="day" value="2"><span>Вторник</span></label>
+            <label><input type="radio" name="day" value="3"><span>Среда</span></label>
+            <label><input type="radio" name="day" value="4"><span>Четверг</span></label>
+            <label><input type="radio" name="day" value="5"><span>Пятница</span></label>
+            <label><input type="radio" name="day" value="6"><span>Суббота</span></label>
+            <label><input type="radio" name="day" value="0"><span>Воскресенье</span></label>
+          </div>
+        </fieldset>
         <div class="row">
           <label>Начало <input id="start" type="time" required></label>
           <label>Конец <input id="end" type="time" required></label>
         </div>
         <fieldset>
-          <legend>За сколько времени напомнить</legend>
-          <div class="interval"><span>Первое</span><label>Часы <input id="hours-0" type="number" min="0" max="168" required></label><label>Минуты <input id="minutes-0" type="number" min="0" max="59" required></label></div>
-          <div class="interval"><span>Второе</span><label>Часы <input id="hours-1" type="number" min="0" max="168" required></label><label>Минуты <input id="minutes-1" type="number" min="0" max="59" required></label></div>
-          <div class="interval"><span>Третье</span><label>Часы <input id="hours-2" type="number" min="0" max="168" required></label><label>Минуты <input id="minutes-2" type="number" min="0" max="59" required></label></div>
+          <legend>Напоминания</legend>
+          <label class="notification-switch"><span>Каждые 15 мин. в течение последнего часа</span><input id="quarter-reminders" type="checkbox" role="switch"><span class="switch-art" aria-hidden="true"></span></label>
+          <label class="notification-switch"><span>В определённое время в течение последних 24 часов</span><input id="exact-reminders" type="checkbox" role="switch" aria-controls="exact-times"><span class="switch-art" aria-hidden="true"></span></label>
+          <div id="exact-times">
+            <label class="interval"><span>Первый раз</span><input id="reminder-0" type="time"></label>
+            <label class="interval"><span>Второй раз</span><input id="reminder-1" type="time"></label>
+            <label class="interval"><span>Третий раз</span><input id="reminder-2" type="time"></label>
+          </div>
         </fieldset>
-        <button type="submit">Сохранить расписание</button>
-        <p id="settings-result" role="status"></p>
+        <div class="settings-actions">
+          <button type="submit">Сохранить изменения</button>
+          <button id="settings-cancel" type="button">Отменить изменения</button>
+          <p id="settings-result" role="status"></p>
+        </div>
       </form>
     </section>
-      <section class="status" id="status" aria-live="polite">
-        <p id="status-label"></p>
-        <strong id="status-value"></strong>
-        <p id="status-detail"></p>
+      <section class="notifications-panel" id="notifications-panel" aria-labelledby="notifications-title" hidden>
+        <button class="settings-back" id="notifications-back" type="button" aria-label="Назад"><img src="assets/back.svg" alt=""></button>
+        <h2 id="notifications-title" tabindex="-1">Уведомления</h2>
+        <div class="notification-filters" aria-label="Фильтр уведомлений" role="group">
+          <button id="notifications-new" type="button" aria-pressed="false">Новые</button>
+          <button id="notifications-all" type="button" aria-pressed="false">Журнал</button>
+        </div>
+        <p class="notifications-empty" id="empty"></p>
+        <ol id="notifications" aria-label="Список уведомлений"></ol>
       </section>
-      <p class="reminder-banner" id="reminder-banner" role="status" hidden></p>
-      <button id="parking" class="primary" type="button">Припарковался</button>
+      <section class="status" id="status" aria-live="polite">
+        <div class="status-art" aria-hidden="true">
+          <img class="glow glow-start" src="assets/glow-start.svg" alt="">
+          <img class="glow glow-parked" src="assets/glow-parked.svg" alt="">
+          <img class="glow glow-green" src="assets/glow-green.svg" alt="">
+          <div class="car-crop"><img class="car-normal" src="assets/car.png" alt=""><img class="car-blocked" src="assets/car-blocked.png" alt=""></div>
+        </div>
+        <div class="status-content">
+          <p id="status-label"></p>
+          <strong id="status-value"></strong>
+          <p id="status-detail"></p>
+          <button id="parking" class="primary" type="button">Припарковался</button>
+        </div>
+      </section>
     </article>
 
     <section class="demo">
-      <h2 id="clock-title">Время Санкт-Петербурга</h2>
-      <p class="current-time" id="current-time"></p>
-      <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
+      <div class="demo-intro">
+        <h2 id="clock-title">Время Санкт-Петербурга</h2>
+        <p class="current-time" id="current-time"></p>
+        <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
+      </div>
       <button id="clock-mode" type="button" aria-controls="clock">Включить тестовый режим</button>
+      <p class="live-test-notice" id="live-test-notice" role="status" hidden></p>
       <form id="clock" hidden>
         <div class="row">
           <label>Дата <input id="test-date" type="date" min="2000-01-01" max="2099-12-31" required></label>
@@ -89,12 +131,7 @@
         <p id="test-parking-status" role="status"></p>
         <button id="test-parking-toggle" type="button">Отметить тестовую парковку</button>
       </div>
-      <div class="journal-heading">
-        <h3>Журнал уведомлений</h3>
-        <button class="reset" type="button" id="reset" hidden>Сбросить тест</button>
-      </div>
-      <p id="empty">Здесь появятся напоминания и SOS.</p>
-      <ol id="notifications" aria-live="polite"></ol>
+      <button class="reset" type="button" id="reset" hidden>Сбросить тест</button>
       <p id="storage-warning" role="status" hidden>Хранение на устройстве недоступно. После перезагрузки отметки и настройки могут сброситься.</p>
     </section>
   </main>

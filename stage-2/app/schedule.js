@@ -2,7 +2,7 @@ const ParkingSchedule = (() => {
   const DAY = 1440;
   const WEEK = 7 * DAY;
   const SOS_INTERVAL = 15;
-  const defaults = { day: 5, start: 540, end: 1080, offsets: [1440, 555, 30] };
+  const defaults = { day: 5, start: 540, end: 1080, quarterHour: false, exact: true, times: [540, 1425, 510] };
   // Represent Moscow wall time on a UTC calendar for both clock modes.
   const parse = (value) => Date.parse(value + 'Z') / 60000;
   const format = (minute) => new Date(minute * 60000).toISOString().slice(0, 16);
@@ -38,11 +38,24 @@ const ParkingSchedule = (() => {
 
   function reminders(settings, start) {
     const byTime = new Map();
-    settings.offsets.forEach((offset, index) => {
+    const add = (offset, index) => {
       const time = start - offset;
       if (!byTime.has(time)) byTime.set(time, { kind: 'reminder', time, index, start });
-    });
+    };
+    if (settings.exact) {
+      settings.times.forEach((minute, index) => {
+        if (minute !== null) add((settings.start - minute + DAY) % DAY || DAY, index);
+      });
+    }
+    if (settings.quarterHour) [60, 45, 30, 15].forEach(offset => add(offset, null));
     return [...byTime.values()].sort((left, right) => left.time - right.time);
+  }
+
+  function migrateSettings(settings) {
+    if (!Array.isArray(settings.offsets)) return settings;
+    const { offsets, ...rest } = settings;
+    const times = offsets.map(offset => offset > 0 && offset <= DAY ? (settings.start - offset + DAY) % DAY : null);
+    return { ...rest, quarterHour: false, exact: times.some(minute => minute !== null), times };
   }
 
   function collect(settings, parkedAt, sosFrom, from, to) {
@@ -61,8 +74,8 @@ const ParkingSchedule = (() => {
 
   function demoStart(settings) {
     const start = period(settings, currentMinute() - 1).upcoming.start;
-    return start - Math.max(...settings.offsets) - SOS_INTERVAL;
+    return (reminders(settings, start)[0]?.time ?? start) - SOS_INTERVAL;
   }
 
-  return { DAY, WEEK, SOS_INTERVAL, defaults, parse, format, currentMinute, period, reminders, collect, demoStart };
+  return { DAY, SOS_INTERVAL, defaults, parse, format, currentMinute, period, reminders, collect, demoStart, migrateSettings };
 })();
