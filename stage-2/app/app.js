@@ -229,8 +229,10 @@ function render() {
   renderAnalogClock(now);
   $('status').classList.toggle('sos', Boolean(active));
   $('status').dataset.countdown = String(!active);
-  $('status-label').textContent = active ? 'Ограничения действуют' : 'До ограничения осталось:';
-  $('status-value').textContent = durationLabel(active ? now - active.start : upcoming.start - now);
+  $('status-label').textContent = blocked ? 'Ограничения действуют ещё'
+    : showingSos ? 'Ограничения действуют' : 'До ограничения осталось:';
+  $('status-value').textContent = durationLabel(blocked ? active.end - now
+    : showingSos ? now - active.start : upcoming.start - now);
   if (showingSos) {
     const elapsed = (now - Math.max(active.start, sosFrom)) % schedule.SOS_INTERVAL;
     const untilNext = schedule.SOS_INTERVAL - elapsed;
