@@ -140,7 +140,9 @@ function renderNotifications() {
   renderedNotifications = { history: state.history, read: state.readNotifications, filter: notificationFilter };
   const events = isNew ? unread : state.history;
   $('empty').hidden = events.length > 0;
-  $('empty').textContent = isNew ? 'Новых уведомлений нет.' : 'Здесь появятся напоминания и SOS.';
+  $('empty').textContent = isNew
+    ? 'Новых уведомлений нет.'
+    : 'Здесь появятся напоминания и SOS после того, как ты отметишь парковку.';
   const unreadIds = new Set(unread.map(notificationId));
   $('notifications').replaceChildren(...events.slice().reverse().map(event => {
     const item = document.createElement('li');
