@@ -6,6 +6,11 @@ const ParkingSchedule = (() => {
   // Represent Moscow wall time on a UTC calendar for both clock modes.
   const parse = (value) => Date.parse(value + 'Z') / 60000;
   const format = (minute) => new Date(minute * 60000).toISOString().slice(0, 16);
+  const firstDateMinute = parse('0001-01-01T00:00');
+  const lastDateMinute = parse('9999-12-31T23:59');
+  const validRange = (range) => Number.isInteger(range?.start) && Number.isInteger(range?.end)
+    && firstDateMinute <= range.start && range.start < range.end && range.end <= lastDateMinute;
+  const timeOfDay = (minute) => (minute % DAY + DAY) % DAY;
   const moscowClock = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
@@ -18,6 +23,7 @@ const ParkingSchedule = (() => {
   const currentMinute = () => wallMinuteAt(Date.now());
 
   function windows(settings, from, to) {
+    if (settings.range) return [settings.range];
     const dayStart = Math.floor(from / DAY) * DAY;
     const weekday = new Date(dayStart * 60000).getUTCDay();
     const thisWeek = dayStart + ((settings.day - weekday + 7) % 7) * DAY;
@@ -45,7 +51,7 @@ const ParkingSchedule = (() => {
     };
     if (settings.exact) {
       settings.times.forEach((minute, index) => {
-        if (minute !== null) add((settings.start - minute + DAY) % DAY || DAY, index);
+        if (minute !== null) add((timeOfDay(start) - minute + DAY) % DAY || DAY, index);
       });
     }
     if (settings.quarterHour) [60, 45, 30, 15].forEach(offset => add(offset, null));
@@ -74,10 +80,10 @@ const ParkingSchedule = (() => {
   }
 
   function demoStart(settings) {
-    const start = period(settings, currentMinute() - 1).upcoming.start;
+    const start = settings.range?.start ?? period(settings, currentMinute() - 1).upcoming.start;
     return (reminders(settings, start)[0]?.time ?? start) - SOS_INTERVAL;
   }
 
-  return { DAY, SOS_INTERVAL, defaults, parse, format, currentMinute, wallMinuteAt, period, reminders, collect, demoStart, migrateSettings };
+  return { DAY, SOS_INTERVAL, defaults, parse, format, timeOfDay, validRange, currentMinute, wallMinuteAt, period, reminders, collect, demoStart, migrateSettings };
 })();
 globalThis.ParkingSchedule = ParkingSchedule;

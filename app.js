@@ -93,6 +93,9 @@ function durationLabel(duration) {
 const dateLabel = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
 });
+const rangeDateLabel = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+});
 
 function showDate(minute) {
   return dateLabel.format(new Date(minute * 60000));
@@ -260,6 +263,7 @@ function render() {
   const parked = parkedAt !== null;
   const showingSos = Boolean(active && parked);
   const blocked = Boolean(active && !parked);
+  const rangeEnded = !active && !upcoming;
   const departedDuringRestriction = blocked && departedWindow === active.start;
   const card = $('parking-title').closest('.parking-card');
   const phase = showingSos ? 'sos' : blocked ? 'blocked' : parked ? 'parked' : 'ready';
@@ -272,41 +276,48 @@ function render() {
     card.dataset.phase = phase;
   }
   if (showSosOverNotifications) notificationsOpen = false;
-  const restrictionEnd = blocked ? clockLabel(active.end % schedule.DAY) + (
-    Math.floor(active.end / schedule.DAY) > Math.floor(now / schedule.DAY) ? ' завтра' : ''
-  ) : '';
+  const restrictionEnd = active && (settings.range
+    ? rangeDateLabel.format(active.end * 60000)
+    : clockLabel(settings.end) + (
+      Math.floor(active.end / schedule.DAY) > Math.floor(now / schedule.DAY) ? ' завтра' : ''
+    ));
   $('parking-title').textContent = showingSos ? 'Ограничения уже действуют!'
     : blocked ? 'Ограничения парковки до ' + restrictionEnd
-    : parked ? 'Собираешься уехать?' : 'Привет, готов припарковаться?';
+    : parked ? 'Собираешься уехать?'
+    : rangeEnded ? 'Ограничение завершилось' : 'Привет, готов припарковаться?';
   $('parking-hint').textContent = showingSos ? 'Срочно перепаркуй машину, чтобы не получить штраф.'
     : blocked ? 'На участке уже действуют ограничения.'
     : parked ? 'Если ты готов покинуть место парковки, не забудь отметить, что ты уехал.'
+    : rangeEnded ? 'Укажи новое расписание, чтобы получать напоминания.'
     : parkingHint || 'Укажи расписание ограничений, а потом отметь парковку.';
   const overnight = settings.end < settings.start ? ' следующего дня' : '';
-  $('restriction').textContent = weekdays[settings.day] + ', ' + clockLabel(settings.start) + ' — ' + clockLabel(settings.end) + overnight;
+  $('restriction').textContent = settings.range
+    ? rangeDateLabel.format(settings.range.start * 60000) + ' — ' + rangeDateLabel.format(settings.range.end * 60000)
+    : weekdays[settings.day] + ', ' + clockLabel(settings.start) + ' — ' + clockLabel(settings.end) + overnight;
   renderAnalogClock(now);
   $('status').classList.toggle('sos', Boolean(active));
-  $('status').dataset.countdown = String(!active);
-  $('status-label').textContent = blocked ? 'Ограничения действуют ещё'
+  $('status').dataset.countdown = String(!active && !rangeEnded);
+  $('status-label').textContent = rangeEnded ? 'Период ограничения завершён'
+    : blocked ? 'Ограничения действуют ещё'
     : showingSos ? 'Ограничения действуют' : 'До ограничения осталось:';
-  $('status-value').textContent = durationLabel(blocked ? active.end - now
+  $('status-value').textContent = rangeEnded ? '' : durationLabel(blocked ? active.end - now
     : showingSos ? now - active.start : upcoming.start - now);
   if (showingSos) {
     const elapsed = (now - Math.max(active.start, sosFrom)) % schedule.SOS_INTERVAL;
     const untilNext = schedule.SOS_INTERVAL - elapsed;
     $('status-detail').textContent = now + untilNext < active.end
       ? 'Следующее SOS через ' + durationLabel(untilNext)
-      : 'Повторы прекратятся в ' + clockLabel(settings.end);
+      : 'Повторы прекратятся в ' + clockLabel(schedule.timeOfDay(active.end));
   } else {
-    const nextReminder = parked && !active
+    const nextReminder = parked && upcoming
       ? schedule.reminders(settings, upcoming.start).find(({ time }) => time > now)
       : null;
-    $('status-detail').textContent = !parked ? ''
+    $('status-detail').textContent = !parked || rangeEnded ? ''
       : nextReminder ? 'Следующее напоминание — ' + showDate(nextReminder.time)
       : 'Следующее оповещение — SOS в начале ограничения.';
   }
   $('parking').textContent = parked ? 'Уехать' : 'Припарковаться';
-  $('parking').disabled = blocked;
+  $('parking').disabled = blocked || (rangeEnded && !parked);
   $('report-parked').hidden = !blocked || departedDuringRestriction;
   $('parking').dataset.parked = String(parked);
   $('edit-schedule').hidden = parked;
@@ -333,11 +344,12 @@ function render() {
   if (isTest) {
     $('test-parking').classList.toggle('sos', showingSos);
     $('test-parking-toggle').textContent = parked ? 'Завершить тестовую парковку' : 'Отметить тестовую парковку';
-    $('test-parking-toggle').disabled = blocked;
+    $('test-parking-toggle').disabled = $('parking').disabled;
     $('test-parking-status').textContent = showingSos
       ? 'SOS. Ограничение действует, машина отмечена как припаркованная.'
       : active
         ? 'Парковка сейчас недоступна. Чтобы проверить SOS, отметь парковку до начала ограничения.'
+        : rangeEnded ? 'Период ограничения завершён.'
         : 'До начала ограничения ' + durationLabel(upcoming.start - now) + '.';
   }
   renderNotifications();
@@ -347,18 +359,26 @@ function render() {
 function fillSettings() {
   settingsDirty = false;
   parkingHint = '';
-  $('settings').querySelector('input[name="day"][value="' + state.settings.day + '"]').checked = true;
-  $('start').value = clockLabel(state.settings.start);
-  $('end').value = clockLabel(state.settings.end);
+  const { day, start, end, range } = state.settings;
+  const weekday = range ? new Date(range.start * 60000).getUTCDay() : day;
+  $('settings').querySelector('input[name="day"][value="' + weekday + '"]').checked = true;
+  $('restriction-type').value = range ? 'dated' : 'weekly';
+  $('start-date').value = range ? schedule.format(range.start).slice(0, 10) : '';
+  $('end-date').value = range ? schedule.format(range.end).slice(0, 10) : '';
+  $('start').value = clockLabel(range ? schedule.timeOfDay(range.start) : start);
+  $('end').value = clockLabel(range ? schedule.timeOfDay(range.end) : end);
   $('quarter-reminders').checked = state.settings.quarterHour;
   $('exact-reminders').checked = state.settings.exact;
   state.settings.times.forEach((minute, index) => {
     $('reminder-' + index).value = minute === null ? '' : clockLabel(minute);
   });
-  renderReminderSettings();
+  renderScheduleFields();
 }
 
-function renderReminderSettings() {
+function renderScheduleFields() {
+  const dated = $('restriction-type').value === 'dated';
+  $('weekly-days').hidden = $('weekly-days').disabled = dated;
+  $('restriction-dates').hidden = $('restriction-dates').disabled = !dated;
   $('exact-times').hidden = !$('exact-reminders').checked;
 }
 
@@ -397,6 +417,7 @@ function recordReminderDueNow() {
   const { settings, now, parkedAt } = state;
   if (parkedAt === null) return;
   const { upcoming } = schedule.period(settings, now);
+  if (!upcoming) return;
   const due = schedule.reminders(settings, upcoming.start).find(({ time }) => time === now);
   if (!due) return;
   const delivered = state.history.find(({ kind, time, start }) => kind === 'reminder' && time === now && start === due.start);
@@ -483,13 +504,13 @@ function advance(target) {
 
 function toggleParking() {
   synchronizeLiveClock();
-  const { active } = schedule.period(state.settings, state.now);
+  const { active, upcoming } = schedule.period(state.settings, state.now);
   if (state.parkedAt !== null) {
     state.departedWindow = active?.start ?? null;
     state.parkedAt = null;
     state.sosFrom = null;
   } else {
-    if (active) return;
+    if (active || !upcoming) return;
     if (settingsDirty) {
       parkingHint = 'Сначала сохрани расписание, затем отметь парковку.';
       settingsOpen = true;
@@ -537,7 +558,7 @@ $('reset').addEventListener('click', () => {
 $('settings').addEventListener('input', () => {
   settingsDirty = true;
   parkingHint = 'Сначала сохрани расписание, затем отметь парковку.';
-  renderReminderSettings();
+  renderScheduleFields();
 });
 
 $('settings').addEventListener('submit', (event) => {
@@ -545,10 +566,26 @@ $('settings').addEventListener('submit', (event) => {
   synchronizeLiveClock();
   if (state.parkedAt !== null) return;
   const result = $('settings-result');
+  const dated = $('restriction-type').value === 'dated';
+  const start = $('start').value;
+  const end = $('end').value;
+  const windowSettings = dated
+    ? { range: {
+      start: schedule.parse($('start-date').value + 'T' + start),
+      end: schedule.parse($('end-date').value + 'T' + end),
+    } }
+    : { day: Number($('settings').querySelector('input[name="day"]:checked').value),
+      start: clockMinutes(start), end: clockMinutes(end) };
+  if (dated && !schedule.validRange(windowSettings.range)) {
+    result.textContent = 'Окончание ограничения должно быть позже начала.';
+    return;
+  }
+  if (!dated && windowSettings.start === windowSettings.end) {
+    result.textContent = 'Начало и конец должны отличаться.';
+    return;
+  }
   const next = {
-    day: Number($('settings').querySelector('input[name="day"]:checked').value),
-    start: clockMinutes($('start').value),
-    end: clockMinutes($('end').value),
+    ...windowSettings,
     quarterHour: $('quarter-reminders').checked,
     exact: $('exact-reminders').checked,
     times: [0, 1, 2].map(index => {
@@ -556,10 +593,6 @@ $('settings').addEventListener('submit', (event) => {
       return value ? clockMinutes(value) : null;
     }),
   };
-  if (next.start === next.end) {
-    result.textContent = 'Начало и конец должны отличаться.';
-    return;
-  }
   if (next.exact && next.times.every(minute => minute === null)) {
     result.textContent = 'Укажи хотя бы одно время напоминания.';
     return;

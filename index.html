@@ -6,10 +6,10 @@
   <meta name="description" content="Напоминает переставить машину до начала ограничения парковки.">
   <title>ПаркОкно</title>
   <link rel="stylesheet" href="style.css">
-  <script src="schedule.js" defer></script>
+  <script src="schedule.js?v=dated-restrictions" defer></script>
   <script src="push-config.js" defer></script>
   <script src="push-client.js" defer></script>
-  <script src="app.js?v=journal-restore" defer></script>
+  <script src="app.js?v=dated-restrictions" defer></script>
 </head>
 <body>
   <main>
@@ -55,7 +55,13 @@
       <button class="settings-back" id="settings-back" type="button" aria-label="Назад"><img src="assets/back.svg" alt=""></button>
       <h2>Расписание</h2>
       <form id="settings">
-        <fieldset class="day-selection">
+        <label>Тип ограничения
+          <select id="restriction-type">
+            <option value="weekly">Каждую неделю</option>
+            <option value="dated">На конкретные даты</option>
+          </select>
+        </label>
+        <fieldset class="day-selection" id="weekly-days">
           <legend>День начала ограничения</legend>
           <div class="day-options">
             <label><input type="radio" name="day" value="1" required><span>Понедельник</span></label>
@@ -67,9 +73,13 @@
             <label><input type="radio" name="day" value="0"><span>Воскресенье</span></label>
           </div>
         </fieldset>
+        <fieldset id="restriction-dates" class="row date-row" aria-label="Даты ограничения" hidden disabled>
+          <label>Дата начала <input id="start-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+          <label>Дата окончания <input id="end-date" type="date" min="0001-01-01" max="9999-12-31" required></label>
+        </fieldset>
         <div class="row">
-          <label>Начало <input id="start" type="time" required></label>
-          <label>Конец <input id="end" type="time" required></label>
+          <label>Время начала <input id="start" type="time" required></label>
+          <label>Время окончания <input id="end" type="time" required></label>
         </div>
         <fieldset>
           <legend>Напоминания</legend>
