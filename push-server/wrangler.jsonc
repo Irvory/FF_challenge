@@ -2,6 +2,7 @@
   "name": "parkokno-push",
   "main": "worker.mjs",
   "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["fetch_redirect_error"],
   "observability": {
     "enabled": true,
     "logs": { "invocation_logs": false }
