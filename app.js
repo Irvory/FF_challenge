@@ -29,7 +29,6 @@ function readState(key, fallback) {
 
 const initialTime = schedule.currentMinute();
 let liveState = readState(liveStorageKey, freshState(structuredClone(schedule.defaults), initialTime));
-liveState.now = initialTime;
 let liveSnapshot;
 let testState;
 let isTest = false;
@@ -580,6 +579,7 @@ try {
   $('storage-warning').hidden = false;
 }
 fillSettings();
+synchronizeLiveClock();
 if (recordReminderDueNow()) persistState(liveStorageKey, liveState);
 render();
 ParkingPush.sync(liveState);
