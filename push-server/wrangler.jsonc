@@ -1,0 +1,16 @@
+{
+  "name": "parkokno-push",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-08-01",
+  "vars": {
+    "APP_ORIGIN": "https://irvory.github.io"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PUSH_DEVICES", "class_name": "PushDevice" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PushDevice"] }
+  ]
+}

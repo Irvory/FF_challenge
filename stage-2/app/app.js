@@ -325,9 +325,10 @@ function render() {
     : '';
   $('notification-note').textContent = isTest
     ? 'Передвинь тестовые часы, чтобы увидеть напоминания.'
-    : 'Напоминания видны на открытой странице. Пуши на телефон пока не подключены.';
+    : 'Напоминания доступны в журнале. Пуши на Android можно включить ниже.';
   $('clock').hidden = !isTest;
   $('city-lookup').hidden = isTest;
+  $('push-controls').hidden = isTest;
   $('reset').hidden = !isTest;
   $('test-parking').hidden = !isTest;
   if (isTest) {
@@ -405,12 +406,14 @@ function recordReminderDueNow() {
   return true;
 }
 
-function commit() {
+function commit(syncPush = false) {
   if (isTest) {
     testState = state;
     persistState(testStorageKey, testState);
   } else {
+    if (syncPush) liveState.pushRevision = Math.max(Date.now(), (liveState.pushRevision ?? 0) + 1);
     persistState(liveStorageKey, liveState);
+    if (syncPush) ParkingPush.sync(liveState);
   }
   render();
 }
@@ -500,7 +503,7 @@ function toggleParking() {
     settingsOpen = false;
     recordReminderDueNow();
   }
-  commit();
+  commit(true);
 }
 
 $('parking').addEventListener('click', toggleParking);
@@ -512,7 +515,7 @@ $('report-parked').addEventListener('click', () => {
   state.sosFrom = state.now;
   settingsOpen = false;
   appendEvents(state, [{ kind: 'sos', time: state.now }]);
-  commit();
+  commit(true);
   $('parking-title').focus();
 });
 $('test-parking-toggle').addEventListener('click', () => {
@@ -567,7 +570,7 @@ $('settings').addEventListener('submit', (event) => {
   result.textContent = '';
   parkingHint = 'Расписание сохранено. Теперь можно отметить парковку.';
   settingsOpen = false;
-  commit();
+  commit(true);
   $('edit-schedule').focus();
 });
 
@@ -579,6 +582,7 @@ try {
 fillSettings();
 if (recordReminderDueNow()) persistState(liveStorageKey, liveState);
 render();
+ParkingPush.sync(liveState);
 window.setInterval(synchronizeLiveClock, 1000);
 window.addEventListener('focus', synchronizeLiveClock);
 window.addEventListener('storage', (event) => {

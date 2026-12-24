@@ -7,6 +7,8 @@
   <title>ПаркОкно</title>
   <link rel="stylesheet" href="style.css">
   <script src="schedule.js" defer></script>
+  <script src="push-config.js" defer></script>
+  <script src="push-client.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -124,6 +126,10 @@
         <p id="city-result" role="status"></p>
       </div>
       <button id="clock-mode" type="button" aria-controls="clock">Включить тестовый режим</button>
+      <div id="push-controls">
+        <button id="push-toggle" type="button" disabled>Включить пуши на Android</button>
+        <p id="push-status" role="status"></p>
+      </div>
       <p class="live-test-notice" id="live-test-notice" role="status" hidden></p>
       <form id="clock" hidden>
         <div class="row">
