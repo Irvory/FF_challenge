@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="style.css?v=schedule-layout">
   <script src="schedule.js?v=restriction-days" defer></script>
   <script src="push-config.js" defer></script>
-  <script src="push-client.js" defer></script>
-  <script src="app.js?v=schedule-layout" defer></script>
+  <script src="push-client.js?v=reminder-status" defer></script>
+  <script src="app.js?v=reminder-status" defer></script>
 </head>
 <body>
   <main>
@@ -64,6 +64,7 @@
       <button class="settings-back" id="settings-back" type="button" aria-label="Назад"><img src="assets/back.svg" alt=""></button>
       <h2>Расписание</h2>
       <form id="settings">
+        <p class="restriction-zone">Расписание и напоминания по времени Санкт-Петербурга.</p>
         <fieldset id="weekly-days" class="row date-row" aria-label="Дни ограничения">
           <label>День начала <select id="start-day" required></select></label>
           <label>День окончания <select id="end-day" required></select></label>
