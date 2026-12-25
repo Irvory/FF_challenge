@@ -154,7 +154,10 @@ export class PushDevice extends DurableObject {
         const subscription = device.state.subscription;
         const payload = await buildPushPayload({
           data: notificationFor(event),
-          options: { ttl: Math.max(0, Math.floor((expires - now) / 1000)) },
+          options: {
+            ttl: Math.max(0, Math.floor((expires - now) / 1000)),
+            urgency: event.kind === 'sos' ? 'high' : 'normal',
+          },
         }, subscription, {
           subject: this.env.VAPID_SUBJECT,
           publicKey: this.env.VAPID_PUBLIC_KEY,
