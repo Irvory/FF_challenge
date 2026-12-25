@@ -28,7 +28,7 @@ main {
   margin: clamp(1rem, 5vh, 3rem) auto;
   padding: 0 1rem;
 }
-.parking-card, .demo { min-width: 0; border-radius: 44px; background: var(--surface); padding: 24px 20px; }
+.parking-card, .demo { min-width: 0; background: var(--surface); padding: 24px 20px; }
 .parking-card > header { display: grid; gap: 20px; padding: 0 4px; }
 .brand { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .brand-lockup { display: inline-flex; align-items: flex-end; gap: 4px; font-size: 18px; }
@@ -119,7 +119,7 @@ button:disabled { cursor: default; }
 .parking-card.settings-open > header, .parking-card.settings-open > .status { display: none; }
 .parking-card.notifications-open > header, .parking-card.notifications-open > .status { display: none; }
 .parking-card.preferences-open > header, .parking-card.preferences-open > .status { display: none; }
-.parking-card.preferences-open { min-height: min(812px, 100svh); display: grid; border-radius: 32px; padding-bottom: 35px; }
+.parking-card.preferences-open { min-height: min(812px, 100svh); display: grid; padding-bottom: 35px; }
 .notifications-panel, .settings { display: grid; gap: var(--section-gap); }
 .notifications-panel h2 { font-size: 28px; line-height: 1.17; }
 .notification-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
