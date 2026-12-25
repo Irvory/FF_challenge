@@ -24,7 +24,7 @@ const ParkingPush = (() => {
 
   function render() {
     button.disabled = !supported || busy;
-    button.textContent = credentials ? 'Отключить пуши' : 'Включить пуши на Android';
+    button.setAttribute('aria-checked', String(Boolean(credentials)));
     testButton.hidden = !credentials;
     testButton.disabled = !supported || busy || testing || sending || !sent;
   }
