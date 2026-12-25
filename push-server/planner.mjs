@@ -17,7 +17,9 @@ export function nextDelivery(state, now, lastTime = -Infinity) {
   return {
     event,
     due: instant(event.time),
-    expires: Math.min(instant(deadline), instant(event.time) + 2 * MINUTE),
+    expires: event.kind === 'reminder'
+      ? Math.min(instant(deadline), instant(event.time) + 15 * MINUTE)
+      : Math.min(instant(deadline), instant(event.time) + 2 * MINUTE),
   };
 }
 
