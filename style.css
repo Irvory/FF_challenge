@@ -124,7 +124,7 @@ button:disabled { cursor: default; }
 #notifications li:first-child { margin-top: 0; }
 #notifications time { display: block; margin-bottom: 3px; color: var(--muted); font-size: .8rem; }
 #notifications li button { margin-top: 8px; font-size: .8rem; }
-.settings h2 { font-size: 32px; line-height: 1.17; }
+.settings h2 { font-size: 32px; font-weight: 700; line-height: 1.17; }
 form { display: grid; gap: 16px; margin-top: 18px; }
 #settings { gap: var(--section-gap); margin-top: 0; }
 .settings-actions { display: grid; gap: 12px; }

@@ -19,7 +19,7 @@ const ParkingPush = (() => {
   let busy = false;
   let testing = false;
   const serverClock = new Intl.DateTimeFormat('ru-RU', {
-    timeZone: 'Europe/Moscow', weekday: 'short', hour: '2-digit', minute: '2-digit',
+    timeZone: 'Europe/Moscow', weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
   });
 
   function render() {
@@ -59,17 +59,22 @@ const ParkingPush = (() => {
         return;
       }
       let next;
+      let parked;
       while (latest && latest !== sent) {
         const snapshot = latest;
+        const state = JSON.parse(snapshot);
         const response = await request('/device/' + credentials.id, endpointOptions('PUT', {
-          ...JSON.parse(snapshot), subscription: subscription.toJSON(),
+          ...state, subscription: subscription.toJSON(),
         }));
         next = response.status === 200 ? await response.json() : null;
+        parked = state.parkedAt !== null;
         sent = snapshot;
       }
       result.textContent = next?.due
-        ? 'Расписание синхронизировано. Следующий ' + (next.kind === 'sos' ? 'SOS' : 'пуш') + ': ' + serverClock.format(next.due) + ' по Санкт-Петербургу.'
-        : 'Расписание синхронизировано. Пока нет запланированных пушей.';
+        ? 'Следующий пуш ' + (next.kind === 'sos' ? 'SOS — ' : 'с напоминанием — ') + serverClock.format(next.due) + ' по Санкт-Петербургу. Вкладку можно закрыть.'
+        : parked
+          ? 'Расписание синхронизировано. Пока нет запланированных пушей.'
+          : 'Пуши включены. Нажми «Припарковаться», чтобы запланировать напоминания.';
     } catch {
       result.textContent = 'Пуши не синхронизированы. Проверь подключение. Приложение попробует ещё раз при возврате на страницу.';
     } finally {
@@ -144,6 +149,9 @@ const ParkingPush = (() => {
   });
   window.addEventListener('online', drain);
   window.addEventListener('focus', drain);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void drain();
+  });
   if (!api) result.textContent = 'Сервер пушей пока не подключён.';
   else if (!supported) result.textContent = 'Открой сайт в браузере Android с поддержкой Web Push.';
   render();
