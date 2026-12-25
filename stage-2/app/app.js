@@ -331,18 +331,23 @@ function render() {
       ? 'Следующее SOS через ' + durationLabel(untilNext)
       : 'Повторы прекратятся в ' + clockLabel(schedule.timeOfDay(active.end));
   } else {
-    const nextReminder = parked && upcoming
-      ? schedule.reminders(settings, upcoming.start).find(({ time }) => time > now)
+    const nextReminder = !active && upcoming
+      ? schedule.reminders(settings, upcoming.start).find(({ time }) => time > now || (!parked && time === now))
       : null;
-    $('status-detail').textContent = !parked || rangeEnded ? ''
-      : nextReminder ? 'Следующее напоминание — ' + showDate(nextReminder.time)
-      : 'Следующее оповещение — SOS в начале ограничения.';
+    if (nextReminder) {
+      $('status-detail').textContent = parked
+        ? 'Следующее напоминание — ' + showDate(nextReminder.time)
+        : 'Напоминание ' + showDate(nextReminder.time) + ' включится после отметки парковки.';
+    } else {
+      $('status-detail').textContent = parked && !rangeEnded
+        ? 'Следующее оповещение — SOS в начале ограничения.'
+        : '';
+    }
   }
   $('parking').textContent = parked ? 'Уехать' : 'Припарковаться';
   $('parking').disabled = blocked || (rangeEnded && !parked);
   $('report-parked').hidden = !blocked || departedDuringRestriction;
   $('parking').dataset.parked = String(parked);
-  $('edit-schedule').hidden = parked;
   renderSettings();
   $('clock-title').textContent = isTest ? 'Тестовые часы' : 'Время Санкт-Петербурга';
   $('current-time').textContent = showDate(now);
@@ -412,11 +417,9 @@ function renderScheduleFields() {
 }
 
 function renderSettings() {
-  const parked = state.parkedAt !== null;
-  const visible = settingsOpen && !parked;
+  const visible = settingsOpen;
   $('schedule-panel').hidden = !visible;
   for (const control of scheduleControls) {
-    control.disabled = parked;
     control.setAttribute('aria-expanded', String(visible));
   }
   $('parking-title').closest('.parking-card').classList.toggle('settings-open', visible);
@@ -490,6 +493,7 @@ function synchronizeLiveClock() {
   appendEvents(liveState, events);
   liveState.now = now;
   if (events.length) persistState(liveStorageKey, liveState);
+  if (refreshed) ParkingPush.sync(liveState);
   if (!isTest || events.length || refreshed) render();
 }
 

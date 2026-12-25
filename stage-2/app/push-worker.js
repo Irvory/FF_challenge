@@ -7,6 +7,11 @@ self.addEventListener('push', (event) => {
     body: payload.body,
     tag: payload.tag,
     icon: new URL('assets/logo.png', self.registration.scope).href,
+    badge: new URL('assets/logo.png', self.registration.scope).href,
+    renotify: true,
+    requireInteraction: false,
+    silent: false,
+    vibrate: [180, 90, 180],
   }));
 });
 
