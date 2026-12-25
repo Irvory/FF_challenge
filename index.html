@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Напоминает переставить машину до начала ограничения парковки.">
   <title>ПаркОкно</title>
-  <link rel="stylesheet" href="style.css?v=settings-back-44">
+  <link rel="stylesheet" href="style.css?v=compact-brand">
   <script src="schedule.js?v=restriction-days" defer></script>
   <script src="push-config.js" defer></script>
   <script src="push-client.js?v=app-settings" defer></script>
@@ -16,7 +16,10 @@
     <article class="parking-card" aria-labelledby="parking-title">
       <header>
         <div class="brand">
-          <img src="assets/logo.png" alt="" width="42" height="42"><span>ПаркОкно</span>
+          <span class="brand-lockup">
+            <img src="assets/logo.png" alt="" width="34" height="34">
+            <span>ПаркОкно</span>
+          </span>
           <span class="test-badge" id="test-badge" hidden>Тестовый режим</span>
           <button id="notifications-open" class="notifications-open" type="button" aria-label="Уведомления" aria-controls="notifications-panel" aria-expanded="false">
             <span class="bell-icon" aria-hidden="true"></span>
