@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Напоминает переставить машину до начала ограничения парковки.">
   <title>ПаркОкно</title>
-  <link rel="stylesheet" href="style.css?v=schedule-layout">
+  <link rel="stylesheet" href="style.css?v=app-settings">
   <script src="schedule.js?v=restriction-days" defer></script>
   <script src="push-config.js" defer></script>
-  <script src="push-client.js?v=reminder-status" defer></script>
-  <script src="app.js?v=reminder-status" defer></script>
+  <script src="push-client.js?v=app-settings" defer></script>
+  <script src="app.js?v=app-settings" defer></script>
 </head>
 <body>
   <main>
@@ -22,6 +22,7 @@
             <span class="bell-icon" aria-hidden="true"></span>
             <span id="notifications-count" class="notifications-count" aria-hidden="true" hidden></span>
           </button>
+          <button id="preferences-open" class="icon-button" type="button" aria-label="Настройки" aria-controls="preferences-panel" aria-expanded="false"><img src="assets/settings.svg" alt=""></button>
         </div>
         <div class="clock-widget">
           <div class="clock-face" id="analog-clock" aria-hidden="true">
@@ -56,7 +57,6 @@
                 <span class="restriction-value"><span id="restriction-end-day"></span> <time id="restriction-end-time"></time></span>
               </button>
             </div>
-            <p class="restriction-zone" id="restriction-zone" hidden>Расписание по времени Санкт-Петербурга</p>
           </section>
         </div>
       </header>
@@ -139,26 +139,28 @@
           <button id="parking" class="primary" type="button">Припарковался</button>
         </div>
       </section>
-    </article>
-
-    <section class="demo">
-      <div class="demo-intro">
-        <h2 id="clock-title">Время Санкт-Петербурга</h2>
-        <p class="current-time" id="current-time"></p>
-        <p class="notification-note" id="notification-note">Оставь страницу открытой, чтобы увидеть напоминание.</p>
+    <section class="demo" id="preferences-panel" aria-labelledby="preferences-title" hidden>
+      <div class="preferences-header">
+        <button class="settings-back" id="preferences-back" type="button" aria-label="Назад"><img src="assets/back.svg" alt=""></button>
+        <h2 id="preferences-title">Настройки</h2>
       </div>
       <div id="city-lookup">
-        <button id="locate-city" type="button" aria-describedby="city-privacy">Определить город</button>
-        <p class="notification-note" id="city-privacy">С твоего разрешения координаты будут отправлены в BigDataCloud, чтобы определить город.</p>
+        <button class="preference-switch" id="locate-city" type="button" role="switch" aria-checked="false" aria-describedby="city-privacy">Определить город<span class="switch-art" aria-hidden="true"></span></button>
+        <p class="notification-note" id="city-privacy">Координаты будут отправлены в BigDataCloud, чтобы определить город.</p>
         <p id="city-result" role="status"></p>
+        <div class="preferences-clock">
+          <p id="current-time"></p>
+          <p id="clock-title">Время Санкт-Петербурга</p>
+        </div>
       </div>
-      <button id="clock-mode" type="button" aria-controls="clock">Включить тестовый режим</button>
       <div id="push-controls">
-        <button id="push-toggle" type="button" disabled>Включить пуши на Android</button>
+        <button class="preference-switch" id="push-toggle" type="button" role="switch" aria-checked="false" disabled>Включить пуши на телефоне<span class="switch-art" aria-hidden="true"></span></button>
         <p id="push-status" role="status"></p>
         <button id="push-test" type="button" hidden>Проверить пуш через 30 секунд</button>
         <p id="push-test-status" role="status"></p>
       </div>
+      <button class="preference-switch" id="clock-mode" type="button" role="switch" aria-checked="false" aria-controls="clock">Тестовый режим<span class="switch-art" aria-hidden="true"></span></button>
+      <p class="notification-note" id="notification-note" hidden>Передвинь тестовые часы, чтобы увидеть напоминания.</p>
       <p class="live-test-notice" id="live-test-notice" role="status" hidden></p>
       <form id="clock" hidden>
         <div class="row">
@@ -178,7 +180,9 @@
       </div>
       <button class="reset" type="button" id="reset" hidden>Сбросить тест</button>
       <p id="storage-warning" role="status" hidden>Хранение на устройстве недоступно. После перезагрузки отметки и настройки могут сброситься.</p>
+      <button class="preferences-save primary" id="preferences-save" type="button">Сохранить изменения</button>
     </section>
+    </article>
   </main>
 </body>
 </html>

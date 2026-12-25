@@ -18,7 +18,7 @@
 body { margin: 0; }
 main {
   display: grid;
-  grid-template-columns: minmax(0, 375px) minmax(0, 365px);
+  grid-template-columns: minmax(0, 375px);
   align-items: start;
   justify-content: center;
   gap: 1.25rem;
@@ -27,20 +27,20 @@ main {
 }
 .parking-card, .demo { min-width: 0; border-radius: 44px; background: var(--surface); padding: 24px 20px; }
 .parking-card > header { display: grid; gap: 20px; padding: 0 4px; }
-.brand { display: flex; align-items: end; gap: 8px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
-.brand > span { margin-bottom: 2px; }
+.brand { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .test-badge { margin-left: auto; padding: .3rem .55rem; border-radius: 999px; background: var(--soft); font-size: .72rem; font-weight: 400; letter-spacing: 0; }
-button.notifications-open { position: relative; align-self: center; display: grid; flex: 0 0 44px; place-items: center; margin-left: auto; padding: 0; border: 0; background: var(--soft); }
-button.notifications-open:hover { background: #e5e5e5; }
-.bell-icon { position: relative; width: 14px; height: 15px; margin-top: -3px; border: 2px solid var(--ink); border-radius: 8px 8px 3px 3px; transform-origin: 50% 12%; }
-.bell-icon::after { position: absolute; top: 100%; left: 50%; width: 5px; height: 4px; margin-top: 2px; border-radius: 0 0 5px 5px; background: var(--ink); content: ""; transform: translateX(-50%); }
+button.notifications-open, button.icon-button { position: relative; display: grid; flex: 0 0 44px; height: 44px; place-items: center; padding: 0; border: 0; background: var(--soft); }
+button.notifications-open { margin-left: auto; }
+button.notifications-open:hover, button.icon-button:hover { background: #e5e5e5; }
+.icon-button img, .bell-icon { width: 20px; height: 20px; }
+.bell-icon { background: url("assets/bell.svg") center no-repeat; transform-origin: 50% 12%; }
 .notifications-count { position: absolute; top: -3px; right: -5px; min-width: 21px; padding: 2px 5px; border: 2px solid white; border-radius: 999px; background: var(--lime); color: var(--ink); font-size: 11px; line-height: 1.15; }
 .parking-intro h1 { max-width: 295px; margin: 0 0 12px; font-size: 28px; font-weight: 700; line-height: 1.17; }
 h2, h3, p { margin: 0; }
 .parking-hint { color: var(--muted); font-size: 16px; line-height: 1.32; }
 .restriction-summary { display: grid; gap: 24px; }
 .restriction-schedule { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #e6e6e6; }
-.restriction-schedule h2 { font-size: 16pt; font-weight: 400; line-height: 1.2; }
+.restriction-schedule h2 { font-size: 16pt; font-weight: 700; line-height: 1.2; }
 .restriction-zone { color: var(--muted); font-size: .8rem; }
 .restriction-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .restriction-badges { display: grid; gap: 8px; margin: 0; }
@@ -113,6 +113,8 @@ button:disabled { cursor: default; }
 .settings-back img { width: 22px; height: 22px; }
 .parking-card.settings-open > header, .parking-card.settings-open > .status { display: none; }
 .parking-card.notifications-open > header, .parking-card.notifications-open > .status { display: none; }
+.parking-card.preferences-open > header, .parking-card.preferences-open > .status { display: none; }
+.parking-card.preferences-open { min-height: min(812px, 100svh); display: grid; border-radius: 32px; padding-bottom: 35px; }
 .notifications-panel, .settings { display: grid; gap: var(--section-gap); }
 .notifications-panel h2 { font-size: 28px; line-height: 1.17; }
 .notification-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -156,13 +158,21 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
   background: url("assets/calendar.svg") center / 18px 18px no-repeat;
 }
 
-.demo { display: grid; gap: var(--section-gap); border-radius: 24px; }
+.demo { display: flex; flex-direction: column; gap: var(--section-gap); padding: 0; }
 .demo > form { margin-top: 0; }
-.demo-intro .notification-note { margin-bottom: 0; }
-.demo h2 { font-size: 1.3rem; }
-.current-time, .notification-note, #empty, .demo [role="status"], #settings-result { color: var(--muted); font-size: .88rem; }
-.current-time, .notification-note { margin: .4rem 0 .7rem; }
-#clock-mode[aria-expanded="true"] { background: var(--ink); color: white; }
+.preferences-header { display: grid; gap: 16px; }
+.preferences-header .settings-back { width: 66px; height: 66px; margin: 0; }
+.preferences-header .settings-back img { width: 32px; height: 32px; }
+.demo h2 { font-size: 32px; font-weight: 700; line-height: 1.17; }
+.notification-note, #empty, .demo [role="status"], #settings-result { color: var(--muted); font-size: .88rem; }
+.notification-note { margin: .4rem 0 .7rem; }
+button.preference-switch { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: center; gap: 12px; width: 100%; min-height: 27px; padding: 0; border: 0; border-radius: 0; background: transparent; text-align: left; line-height: 1.5; }
+.preference-switch[aria-checked="true"] .switch-art { background-image: url("assets/switch-on.svg"); }
+.preference-switch:disabled { opacity: .55; }
+.preferences-clock { display: grid; gap: 4px; margin-top: 16px; padding: 16px; border-radius: 24px; background: var(--soft); }
+#current-time { font-weight: 700; }
+#clock-title { color: var(--muted); font-size: 14px; }
+.preferences-save { margin-top: auto; }
 .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .clock-apply { flex: 1; background: var(--soft); }
 .test-parking { padding: .65rem .8rem; border-radius: .9rem; background: var(--soft); }

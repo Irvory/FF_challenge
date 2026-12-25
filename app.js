@@ -250,12 +250,29 @@ function renderAnalogClock(scheduleTime) {
   const day = new Date(now * 60000).getUTCDay();
   const date = isoTime.slice(8, 10) + '.' + isoTime.slice(5, 7);
   $('analog-time').textContent = date + ', ' + weekdays[day].toLowerCase() + ', ' + clockLabel(minuteOfDay);
-  $('restriction-zone').hidden = isTest || now === scheduleTime;
 }
+
+function setPreferencesOpen(open) {
+  $('preferences-panel').hidden = !open;
+  $('preferences-open').setAttribute('aria-expanded', String(open));
+  $('preferences-open').closest('.parking-card').classList.toggle('preferences-open', open);
+  $(open ? 'preferences-back' : 'preferences-open').focus();
+}
+
+$('preferences-open').addEventListener('click', () => setPreferencesOpen(true));
+$('preferences-back').addEventListener('click', () => setPreferencesOpen(false));
+$('preferences-save').addEventListener('click', () => setPreferencesOpen(false));
 
 $('locate-city').addEventListener('click', async () => {
   const button = $('locate-city');
   const result = $('city-result');
+  if (cityName) {
+    cityName = '';
+    button.setAttribute('aria-checked', 'false');
+    result.textContent = '';
+    renderAnalogClock(state.now);
+    return;
+  }
   button.disabled = true;
   result.textContent = 'Определяю город…';
   try {
@@ -273,6 +290,7 @@ $('locate-city').addEventListener('click', async () => {
     const city = [data.city, data.locality].find(value => typeof value === 'string' && value.trim());
     if (!city) throw new Error('City unavailable');
     cityName = city.trim();
+    button.setAttribute('aria-checked', 'true');
     result.textContent = 'Город: ' + cityName;
     renderAnalogClock(state.now);
   } catch {
@@ -351,8 +369,7 @@ function render() {
   renderSettings();
   $('clock-title').textContent = isTest ? 'Тестовые часы' : 'Время Санкт-Петербурга';
   $('current-time').textContent = showDate(now);
-  $('clock-mode').textContent = isTest ? 'Выйти из тестового режима' : 'Включить тестовый режим';
-  $('clock-mode').setAttribute('aria-expanded', String(isTest));
+  $('clock-mode').setAttribute('aria-checked', String(isTest));
   $('test-badge').hidden = !isTest;
   const latestLive = isTest ? liveState.history.at(-1) : null;
   const showLiveNotice = latestLive && latestLive.time >= liveTestStartedAt;
@@ -360,11 +377,11 @@ function render() {
   $('live-test-notice').textContent = showLiveNotice
     ? 'Рабочий режим · ' + showDate(latestLive.time) + ' — ' + notificationMessage(latestLive)
     : '';
-  $('notification-note').textContent = isTest
-    ? 'Передвинь тестовые часы, чтобы увидеть напоминания.'
-    : 'Напоминания доступны в журнале. Пуши на Android можно включить ниже.';
+  $('notification-note').hidden = !isTest;
   $('clock').hidden = !isTest;
-  $('city-lookup').hidden = isTest;
+  $('locate-city').hidden = isTest;
+  $('city-privacy').hidden = isTest;
+  $('city-result').hidden = isTest;
   $('push-controls').hidden = isTest;
   $('reset').hidden = !isTest;
   $('test-parking').hidden = !isTest;
