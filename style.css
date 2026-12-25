@@ -161,8 +161,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .demo { display: flex; flex-direction: column; gap: var(--section-gap); padding: 0; }
 .demo > form { margin-top: 0; }
 .preferences-header { display: grid; gap: 16px; }
-.preferences-header .settings-back { width: 66px; height: 66px; margin: 0; }
-.preferences-header .settings-back img { width: 32px; height: 32px; }
+.preferences-header .settings-back { margin: 0; }
 .demo h2 { font-size: 32px; font-weight: 700; line-height: 1.17; }
 .notification-note, #empty, .demo [role="status"], #settings-result { color: var(--muted); font-size: .88rem; }
 .notification-note { margin: .4rem 0 .7rem; }
