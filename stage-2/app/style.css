@@ -173,6 +173,7 @@ button.preference-switch { display: grid; grid-template-columns: minmax(0, 1fr) 
 #current-time { font-weight: 700; }
 #clock-title { color: var(--muted); font-size: 14px; }
 .preferences-save { margin-top: auto; }
+#push-test { margin-top: 16px; }
 .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .clock-apply { flex: 1; background: var(--soft); }
 .test-parking { padding: .65rem .8rem; border-radius: .9rem; background: var(--soft); }
