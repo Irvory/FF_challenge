@@ -152,6 +152,8 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .notification-switch input:focus-visible + .switch-art { outline: 2px solid #606b18; outline-offset: 3px; border-radius: 999px; }
 #exact-times { display: grid; gap: 16px; }
 .reminder-slot legend { padding-bottom: 6px; font-size: 14px; }
+.reminder-preview { color: var(--muted); font-size: 14px; }
+.reminder-slot .reminder-preview { margin-top: 6px; }
 #settings .reminder-slot select {
   appearance: none;
   padding-inline-end: 34px;

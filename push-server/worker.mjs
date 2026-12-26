@@ -33,7 +33,9 @@ function validState(state) {
   const hasSlots = settings.slots !== undefined;
   const slots = hasSlots ? settings.slots : settings.times;
   if (!Array.isArray(slots) || slots.length !== 3) return false;
-  const validSlot = hasSlots ? (slot) => schedule.validReminder(settings, slot) : (slot) => within(slot, 0, 1439);
+  // Older clients may still sync saved slots outside the 24-hour window.
+  // The planner ignores those slots without dropping their other reminders or SOS.
+  const validSlot = hasSlots ? (slot) => schedule.validReminder(settings, slot, Infinity) : (slot) => within(slot, 0, 1439);
   if (!slots.every(slot => slot === null || validSlot(slot))) return false;
   const now = schedule.currentMinute();
   if (state.parkedAt === null) return state.sosFrom === null;

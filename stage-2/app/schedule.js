@@ -60,11 +60,21 @@ const ParkingSchedule = (() => {
     });
   }
 
-  function validReminder(settings, slot) {
+  function reminderOffset(settings, slot) {
+    return settings.range ? settings.range.start - slot : (weeklyStart(settings) - slot + WEEK) % WEEK;
+  }
+
+  function validReminder(settings, slot, maxOffset = DAY) {
     if (!Number.isInteger(slot)) return false;
-    if (settings.range) return firstDateMinute <= slot && slot < settings.range.start;
-    const elapsed = (slot - weeklyStart(settings) + WEEK) % WEEK;
-    return slot >= 0 && slot < WEEK && elapsed >= weeklyDuration(settings);
+    if (settings.range && slot < firstDateMinute) return false;
+    if (!settings.range && (slot < 0 || slot >= WEEK)) return false;
+    const offset = reminderOffset(settings, slot);
+    const available = settings.range ? maxOffset : Math.min(maxOffset, WEEK - weeklyDuration(settings));
+    return offset > 0 && offset <= available;
+  }
+
+  function reminderTime(settings, slot, start) {
+    return validReminder(settings, slot) ? start - reminderOffset(settings, slot) : null;
   }
 
   function reminders(settings, start) {
@@ -76,13 +86,18 @@ const ParkingSchedule = (() => {
     };
     if (settings.exact) {
       configuredReminders(settings).forEach((slot, index) => {
-        if (!validReminder(settings, slot)) return;
-        const offset = settings.range ? start - slot : (weeklyStart(settings) - slot + WEEK) % WEEK;
-        add(offset, index);
+        const time = reminderTime(settings, slot, start);
+        if (time !== null) add(start - time, index);
       });
     }
     if (settings.quarterHour) [60, 45, 30, 15].filter(offset => offset <= available).forEach(offset => add(offset, null));
     return [...byTime.values()].sort((left, right) => left.time - right.time);
+  }
+
+  function nextReminder(settings, start, now, parkedAt) {
+    return reminders(settings, start).find(({ time }) => parkedAt === null
+      ? time >= now
+      : time > now && time >= parkedAt);
   }
 
   function migrateSettings(settings) {
@@ -113,6 +128,7 @@ const ParkingSchedule = (() => {
   }
 
   return { DAY, SOS_INTERVAL, defaults, parse, format, timeOfDay, endDay, weeklyDuration, validRange,
-    configuredReminders, validReminder, currentMinute, wallMinuteAt, period, reminders, collect, demoStart, migrateSettings };
+    configuredReminders, validReminder, reminderTime, currentMinute, wallMinuteAt, period, reminders, nextReminder,
+    collect, demoStart, migrateSettings };
 })();
 globalThis.ParkingSchedule = ParkingSchedule;
