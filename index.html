@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Напоминает переставить машину до начала ограничения парковки.">
   <title>ПаркОкно</title>
-  <link rel="stylesheet" href="style.css?v=square-background">
-  <script src="schedule.js?v=restriction-days" defer></script>
+  <link rel="stylesheet" href="style.css?v=reminder-window">
+  <script src="schedule.js?v=reminder-window" defer></script>
   <script src="push-config.js" defer></script>
   <script src="push-client.js?v=app-settings" defer></script>
-  <script src="app.js?v=app-settings" defer></script>
+  <script src="app.js?v=reminder-window" defer></script>
 </head>
 <body>
   <main>
@@ -85,29 +85,33 @@
           <label class="notification-switch"><span>Каждые 15 мин. в течение последнего часа</span><input id="quarter-reminders" type="checkbox" role="switch"><span class="switch-art" aria-hidden="true"></span></label>
           <label class="notification-switch"><span>В заданное время</span><input id="exact-reminders" type="checkbox" role="switch" aria-controls="exact-times"><span class="switch-art" aria-hidden="true"></span></label>
           <fieldset id="exact-times" aria-label="Расписание напоминаний">
+            <p class="reminder-preview">Можно выбрать время в пределах 24 часов до начала ограничения.</p>
             <fieldset class="reminder-slot">
               <legend>Первое напоминание</legend>
               <div class="row date-row">
                 <div><select id="reminder-day-0" aria-label="День первого напоминания"><option value="">Выбери день</option></select></div>
                 <div hidden><input id="reminder-date-0" type="date" aria-label="Дата первого напоминания" min="0001-01-01" max="9999-12-31" disabled></div>
-                <input id="reminder-0" type="time" aria-label="Время первого напоминания">
+                <input id="reminder-0" type="time" aria-label="Время первого напоминания" aria-describedby="reminder-preview-0">
               </div>
+              <p class="reminder-preview" id="reminder-preview-0" aria-live="polite" hidden></p>
             </fieldset>
             <fieldset class="reminder-slot">
               <legend>Второе напоминание</legend>
               <div class="row date-row">
                 <div><select id="reminder-day-1" aria-label="День второго напоминания"><option value="">Выбери день</option></select></div>
                 <div hidden><input id="reminder-date-1" type="date" aria-label="Дата второго напоминания" min="0001-01-01" max="9999-12-31" disabled></div>
-                <input id="reminder-1" type="time" aria-label="Время второго напоминания">
+                <input id="reminder-1" type="time" aria-label="Время второго напоминания" aria-describedby="reminder-preview-1">
               </div>
+              <p class="reminder-preview" id="reminder-preview-1" aria-live="polite" hidden></p>
             </fieldset>
             <fieldset class="reminder-slot">
               <legend>Третье напоминание</legend>
               <div class="row date-row">
                 <div><select id="reminder-day-2" aria-label="День третьего напоминания"><option value="">Выбери день</option></select></div>
                 <div hidden><input id="reminder-date-2" type="date" aria-label="Дата третьего напоминания" min="0001-01-01" max="9999-12-31" disabled></div>
-                <input id="reminder-2" type="time" aria-label="Время третьего напоминания">
+                <input id="reminder-2" type="time" aria-label="Время третьего напоминания" aria-describedby="reminder-preview-2">
               </div>
+              <p class="reminder-preview" id="reminder-preview-2" aria-live="polite" hidden></p>
             </fieldset>
           </fieldset>
         </fieldset>

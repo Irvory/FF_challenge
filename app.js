@@ -350,7 +350,7 @@ function render() {
       : 'Повторы прекратятся в ' + clockLabel(schedule.timeOfDay(active.end));
   } else {
     const nextReminder = !active && upcoming
-      ? schedule.reminders(settings, upcoming.start).find(({ time }) => time > now || (!parked && time === now))
+      ? schedule.nextReminder(settings, upcoming.start, now, parkedAt)
       : null;
     if (nextReminder) {
       $('status-detail').textContent = parked
@@ -420,6 +420,55 @@ function fillSettings() {
   renderScheduleFields();
 }
 
+function readRestrictionFields(dated) {
+  const start = $('start').value;
+  const end = $('end').value;
+  if (!start || !end) return null;
+  if (dated) return { range: {
+    start: schedule.parse($('start-date').value + 'T' + start),
+    end: schedule.parse($('end-date').value + 'T' + end),
+  } };
+  return { day: Number($('start-day').value), endDay: Number($('end-day').value),
+    start: clockMinutes(start), end: clockMinutes(end) };
+}
+
+function readReminderSlot(index, dated) {
+  const time = $('reminder-' + index).value;
+  const day = $(dated ? 'reminder-date-' + index : 'reminder-day-' + index).value;
+  if (!time && !day) return null;
+  if (!time || !day) return NaN;
+  return dated ? schedule.parse(day + 'T' + time) : Number(day) * schedule.DAY + clockMinutes(time);
+}
+
+function renderReminderPreviews() {
+  if (!$('exact-reminders').checked) return;
+  const dated = Boolean(state.settings.range);
+  const settings = readRestrictionFields(dated);
+  const now = state.now;
+  const validWindow = settings && (dated ? schedule.validRange(settings.range) : schedule.weeklyDuration(settings) > 0);
+  const start = validWindow
+    ? dated ? settings.range.start : schedule.period(settings, now).upcoming?.start
+    : undefined;
+  for (const index of reminderIndices) {
+    const slot = readReminderSlot(index, dated);
+    const preview = $('reminder-preview-' + index);
+    const time = start === undefined ? null : schedule.reminderTime(settings, slot, start);
+    let message = '';
+    if (slot !== null) {
+      if (Number.isNaN(slot)) message = 'Укажи день и время.';
+      else if (start === undefined) message = 'Сначала укажи начало и конец ограничения.';
+      else if (time === null) message = 'Выбери время в пределах 24 часов до начала ограничения.';
+      else if (time < now) message = dated
+        ? 'Время уже прошло · ' + rangeDateLabel.format(time * 60000)
+        : 'Ближайшее ограничение: время прошло. Следующая отправка — ' + showDate(time + 7 * schedule.DAY);
+      else message = 'Отправка — ' + (dated ? rangeDateLabel.format(time * 60000) : showDate(time))
+        + ' · за ' + durationLabel(start - time);
+    }
+    preview.hidden = !message;
+    if (preview.textContent !== message) preview.textContent = message;
+  }
+}
+
 function renderScheduleFields() {
   const dated = Boolean(state.settings.range);
   $('weekly-days').hidden = $('weekly-days').disabled = dated;
@@ -431,11 +480,13 @@ function renderScheduleFields() {
     day.parentElement.hidden = day.disabled = dated;
     date.parentElement.hidden = date.disabled = !dated;
   }
+  renderReminderPreviews();
 }
 
 function renderSettings() {
   const visible = settingsOpen;
   $('schedule-panel').hidden = !visible;
+  if (visible) renderReminderPreviews();
   for (const control of scheduleControls) {
     control.setAttribute('aria-expanded', String(visible));
   }
@@ -624,15 +675,8 @@ $('settings').addEventListener('submit', (event) => {
   if (state.parkedAt !== null) return;
   const result = $('settings-result');
   const dated = Boolean(state.settings.range);
-  const start = $('start').value;
-  const end = $('end').value;
-  const windowSettings = dated
-    ? { range: {
-      start: schedule.parse($('start-date').value + 'T' + start),
-      end: schedule.parse($('end-date').value + 'T' + end),
-    } }
-    : { day: Number($('start-day').value), endDay: Number($('end-day').value),
-      start: clockMinutes(start), end: clockMinutes(end) };
+  const windowSettings = readRestrictionFields(dated);
+  if (!windowSettings) return;
   if (dated && !schedule.validRange(windowSettings.range)) {
     result.textContent = 'Окончание ограничения должно быть позже начала.';
     return;
@@ -641,13 +685,7 @@ $('settings').addEventListener('submit', (event) => {
     result.textContent = 'Если начало и окончание в один день, время окончания должно быть позже.';
     return;
   }
-  const slots = reminderIndices.map(index => {
-    const time = $('reminder-' + index).value;
-    if (!time) return null;
-    if (dated) return schedule.parse($('reminder-date-' + index).value + 'T' + time);
-    const day = $('reminder-day-' + index).value;
-    return day === '' ? NaN : Number(day) * schedule.DAY + clockMinutes(time);
-  });
+  const slots = reminderIndices.map(index => readReminderSlot(index, dated));
   const next = {
     ...windowSettings,
     quarterHour: $('quarter-reminders').checked,
@@ -660,9 +698,7 @@ $('settings').addEventListener('submit', (event) => {
       return;
     }
     if (slots.some(slot => slot !== null && !schedule.validReminder(next, slot))) {
-      result.textContent = dated
-        ? 'Напоминания должны быть до начала ограничения.'
-        : 'Напоминания должны быть вне периода ограничения.';
+      result.textContent = 'Укажи время в пределах 24 часов до начала ограничения, вне периода ограничений.';
       return;
     }
   } else {
